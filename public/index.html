@@ -34,19 +34,28 @@
 
 <header class="site-header">
   <a href="/" id="logo" aria-label="Home"></a>
-  <p id="intro"></p>
+</header>
+
+<main class="film">
+  <div id="looks" class="strip" aria-label="Looks"></div>
+  <div class="film-cap" id="filmCap" hidden>
+    <button class="film-arrow" id="filmPrev" aria-label="Previous look">‹</button>
+    <a class="film-title" id="filmTitle" href="#"><span class="film-code" id="filmCode"></span><span class="film-name" id="filmName"></span></a>
+    <button class="film-arrow" id="filmNext" aria-label="Next look">›</button>
+  </div>
+  <p class="film-count" id="filmCount"></p>
+  <p class="touch-hint">Swipe through the looks · hold to magnify · tap to open</p>
+  <p id="empty" class="empty" hidden>No looks yet.</p>
+</main>
+
+<section class="about">
   <form id="idForm" class="id-form" autocomplete="off">
     <input id="idInput" type="text" inputmode="decimal" placeholder="Insert TRACE-ID to track your Item" aria-label="Trace-ID">
     <button class="btn" type="submit">Trace-ID</button>
   </form>
   <p id="idError" class="id-error" hidden></p>
-</header>
-
-<main>
-  <p class="touch-hint">Press and hold a look to magnify · tap to open</p>
-  <div id="looks" class="looks"></div>
-  <p id="empty" class="empty" hidden>No looks yet.</p>
-</main>
+  <p id="intro"></p>
+</section>
 
 <script src="/js/common.js"></script>
 <script src="/js/landing.js"></script>

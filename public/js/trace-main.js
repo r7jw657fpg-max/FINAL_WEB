@@ -97,7 +97,10 @@ async function initTrace() {
   prepare(trace, lookList);
   document.title = trace.title + " — Cutting from Memory";
 
-  document.getElementById("stage").replaceChildren(buildScene());
+  // Atmosphäre: das Look-Foto stark vergrößert und unscharf hinter der ganzen Szene.
+  const atmo = el("div", "atmo");
+  if (trace.look_image_url) { const im = el("img"); im.alt = ""; im.decoding = "async"; im.src = trace.look_image_url; atmo.append(im); }
+  document.getElementById("stage").replaceChildren(atmo, buildScene());
   document.getElementById("message").hidden = true;
   // Pieces ohne Foto (oft nur 3D-Scan): das erste unbearbeitete Werkstatt-Foto dient als Vorschau im Netzwerk.
   T.points.forEach((p, i) => {

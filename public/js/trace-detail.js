@@ -62,16 +62,19 @@ function fillPanel(p) {
   };
   let ic = 0, iv = 0;
   media.forEach((m, i) => { const b = el("button", "", m.kind === "image" ? "IMG " + (++ic) : m.kind === "video" ? "VID " + (++iv) : "3D SCAN"); b.onclick = () => show(i); tabs.append(b); });
-  const mediaBlock = el("div", "blk"); mediaBlock.append(view); if (media.length > 1) mediaBlock.append(tabs); panel.append(mediaBlock); show(0);
-
-  block("<h2>" + esc(p.name) + "</h2>");
+  // Kopf: Bild (Hochformat) links, Name und Datenblatt rechts daneben
+  const top = block(""), mediaBlock = el("div"), side = el("div");
+  top.classList.add("ptop");
+  mediaBlock.append(view); if (media.length > 1) mediaBlock.append(tabs); show(0);
+  side.append(el("h2", "", esc(p.name)));
+  top.append(mediaBlock, side);
 
   // Datenblatt: Typ, Trace-ID, Etiketten-Scans, Verlinkungen
   const labels = p.media.filter(m => m.kind === "label");
   const rows = [["Type", TYPE[p.category]], ["Trace-ID", coord(p)]];
   if (!labels.length) rows.push(["Label", TBD]);
-  const spec = block('<div class="sec"><b>01</b> Specification</div><div class="kv">' + rows.map(r => '<div class="k">' + r[0] + "</div><div>" + r[1] + "</div>").join("") + "</div>");
-  spec.dataset.s = "spec";
+  const spec = el("div", "", '<div class="sec"><b>01</b> Specification</div><div class="kv">' + rows.map(r => '<div class="k">' + r[0] + "</div><div>" + r[1] + "</div>").join("") + "</div>");
+  spec.dataset.s = "spec"; side.append(spec);
   if (labels.length) {
     spec.append(el("div", "pl", "Label" + (labels.length > 1 ? "s" : "") + " ↓"));
     const grid = el("div", "lbls");
