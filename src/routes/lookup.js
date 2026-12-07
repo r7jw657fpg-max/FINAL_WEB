@@ -1,4 +1,4 @@
-// Trace-ID-Suche: Die Trace-ID eines Kleidungsstücks ist die GPS-Nummer seines Fundorts
+// Transit-ID-Suche: Die Transit ID eines Kleidungsstücks ist die GPS-Nummer seines Fundorts
 // ("47.37810, 8.54620"). Eingaben mit Komma/Punkt, Leerzeichen oder Semikolon werden toleriert.
 import { add, json } from "../lib.js";
 
@@ -40,6 +40,6 @@ add("GET", "/api/lookup", async ({ env, url, isAdmin }) => {
   // Reihenfolge Breite/Länge, sonst vertauscht (Länge/Breite) probieren.
   const [first, second] = numbers;
   const point = await findPoint(env, first, second, isAdmin) || await findPoint(env, second, first, isAdmin);
-  if (!point) return json({ error: "No garment found for this Trace-ID." }, 404);
+  if (!point) return json({ error: "No piece found for this Transit ID." }, 404);
   return json({ trace_id: point.trace_id, point_id: point.id });
 });

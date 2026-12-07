@@ -101,13 +101,13 @@ function buildLogo(url, placeholderClass) {
     const img = document.createElement("img");
     img.className = "logo-img";
     img.src = url;
-    img.alt = "Cutting from Memory";
+    img.alt = "TRACES";
     img.draggable = false;
     return img;
   }
   const text = document.createElement("span");
   text.className = placeholderClass;
-  text.innerHTML = "Cutting<br>from<br>Memory";
+  text.innerHTML = "TRACES";
   return text;
 }
 
@@ -157,7 +157,7 @@ function setupSplash(logoUrl) {
   splash.focus({ preventScroll: true });
 }
 
-/* ===== Trace-ID: die GPS-Nummer des Fundorts führt direkt zum Kleidungsstück ===== */
+/* ===== Transit ID: die GPS-Nummer des Fund- bzw. Übergabeorts führt direkt zum Kleidungsstück ===== */
 
 function setupTraceIdForm() {
   const form = document.getElementById("idForm");

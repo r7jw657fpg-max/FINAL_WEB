@@ -84,6 +84,6 @@ function buildWorkshopCanvas(point, kind, label) {
 function buildWorkshopEditor(point) {
   const from = "“" + (point.home_title || "the original look") + "”";
   return h("div", {},
-    buildWorkshopCanvas(point, "raw", point.shared ? "Workshop — unprocessed pieces (shared with " + from + ")" : "Workshop — unprocessed pieces"),
-    buildWorkshopCanvas(point, "change", point.shared ? "Workshop — changes (only in this look)" : "Workshop — changes"));
+    buildWorkshopCanvas(point, "raw", point.shared ? "Workshop — before (shared with " + from + ")" : "Workshop — before"),
+    buildWorkshopCanvas(point, "change", point.shared ? "Workshop — interventions (only in this look)" : "Workshop — interventions"));
 }

@@ -1,6 +1,6 @@
 // Detailansicht eines Pieces (Ebene 3): Medien, Datenblatt, Story, Werkstatt-Prozess, Verwandtes, Ort.
 // Nutzt T (Look-Daten, trace-main.js) und W (Szene, trace-scene.js).
-const TYPE = { commission: "Origin", lost_and_found: "Found", scan: "Scan" };
+const TYPE = CATEGORY_LABELS;
 const CUBE = '<svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1"><path d="M13 3l9 5v10l-9 5-9-5V8z"/><path d="M4 8l9 5 9-5M13 13v10"/></svg>';
 const TBD = '<span class="tbd">TBD</span>';
 const pad = n => String(n).padStart(2, "0");
@@ -69,14 +69,14 @@ function fillPanel(p) {
   side.append(el("h2", "", esc(p.name)));
   top.append(mediaBlock, side);
 
-  // Datenblatt: Typ, Trace-ID, Etiketten-Scans, Verlinkungen
+  // Datenblatt: Typ, Transit ID, Original-Etikett, Verlinkungen
   const labels = p.media.filter(m => m.kind === "label");
-  const rows = [["Type", TYPE[p.category]], ["Trace-ID", coord(p)]];
-  if (!labels.length) rows.push(["Label", TBD]);
+  const rows = [["Type", TYPE[p.category]], ["Transit ID", coord(p)]];
+  if (!labels.length) rows.push(["Original label", TBD]);
   const spec = el("div", "", '<div class="sec"><b>01</b> Specification</div><div class="kv">' + rows.map(r => '<div class="k">' + r[0] + "</div><div>" + r[1] + "</div>").join("") + "</div>");
   spec.dataset.s = "spec"; side.append(spec);
   if (labels.length) {
-    spec.append(el("div", "pl", "Label" + (labels.length > 1 ? "s" : "") + " ↓"));
+    spec.append(el("div", "pl", "Original label" + (labels.length > 1 ? "s" : "") + " ↓"));
     const grid = el("div", "lbls");
     labels.forEach(m => { const b = el("button", "", '<img loading="lazy" decoding="async" alt="" src="' + esc(m.url) + '">' + (m.caption ? "<span>" + esc(m.caption) + "</span>" : "")); b.onclick = () => lightbox(m.url); grid.append(b); });
     spec.append(grid);
@@ -96,13 +96,13 @@ function fillPanel(p) {
   if (story || comment) block('<div class="sec"><b>02</b> Story</div>' + (story ? '<p class="story">' + esc(story) + "</p>" : "") + (comment ? '<p class="story cm">' + esc(comment) + "</p>" : ""));
   p.media.filter(m => m.kind === "audio").forEach(m => block('<audio controls preload="none" src="' + esc(m.url) + '" style="width:100%"></audio>' + (m.caption ? '<div class="pl">' + esc(m.caption) + "</div>" : "")));
 
-  // Werkstatt-Prozess: große Bilder, lädt nach, verschwindet wenn leer
+  // Werkstatt (Workshop): große Bilder, lädt nach, verschwindet wenn leer
   const process = block(""); process.dataset.s = "process"; process.hidden = true;
   loadWorkshop(p).then(entries => {
     const raw = entries.filter(e => e.kind === "raw"), changes = entries.filter(e => e.kind === "change");
     if (!entries.length || W.sel !== p.idx) return;
     const grid = (title, list) => list.length ? '<div class="pl">' + title + '</div><div class="pg">' + list.map(e => '<button data-u="' + esc(e.image_url) + '"><img loading="lazy" decoding="async" src="' + esc(e.image_url) + '" alt="">' + (e.caption ? "<span>" + esc(e.caption) + "</span>" : "") + "</button>").join("") + "</div>" : "";
-    process.innerHTML = '<div class="sec"><b>03</b> Process</div>' + grid("Unprocessed ↓", raw) + grid("Changes ↓", changes);
+    process.innerHTML = '<div class="sec"><b>03</b> Workshop</div>' + grid("Before ↓", raw) + grid("Interventions ↓", changes);
     process.querySelectorAll("button[data-u]").forEach(b => b.onclick = () => lightbox(b.dataset.u));
     process.hidden = false;
     if (W.pendingSection === "process") scrollToSection("process");

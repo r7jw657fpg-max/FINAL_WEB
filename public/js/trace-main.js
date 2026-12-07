@@ -95,7 +95,7 @@ async function initTrace() {
   }
   const lookList = await api("/api/traces" + (preview ? "?all=1" : "")).catch(() => []);
   prepare(trace, lookList);
-  document.title = trace.title + " — Cutting from Memory";
+  document.title = trace.title + " — TRANSIT";
 
   document.getElementById("stage").replaceChildren(buildScene());
   document.getElementById("message").hidden = true;
@@ -110,7 +110,7 @@ async function initTrace() {
     });
   });
 
-  // Über die Trace-ID (?point=…) geht es direkt zum Kleidungsstück.
+  // Über die Transit ID (?point=…) geht es direkt zum Kleidungsstück.
   const wanted = new URLSearchParams(location.search).get("point");
   if (wanted && T.points.some(p => p.id === wanted) && !location.hash) history.replaceState(null, "", location.pathname + location.search.replace(/[?&]point=[^&]*/, "").replace(/^&/, "?") + "#p/" + encodeURIComponent(wanted));
   const r = parseHash();

@@ -1,8 +1,8 @@
-// Punkte auf der Karte eines Traces. Pro Trace gibt es genau einen Commission-Startpunkt.
+// Punkte auf der Karte eines Traces. Pro Look gibt es genau ein Keepsake als Startpunkt (intern: category "commission").
 import { add, json, newId, num, str } from "../lib.js";
 
 const POINT_CATEGORIES = ["commission", "lost_and_found", "scan"];
-const COMMISSION_TAKEN = { error: "Dieser Trace hat schon einen Commission-Startpunkt." };
+const COMMISSION_TAKEN = { error: "Dieser Look hat schon ein Keepsake als Startpunkt." };
 const SPEC_FIELDS = ["material", "composition", "condition", "found_on", "status"];
 const ZONES = ["", "head", "torso", "legs", "feet", "accessory"];
 
@@ -59,7 +59,7 @@ add("PUT", "/api/points/:id", async ({ env, params, body }) => {
   if (category === "commission" && await commissionTaken(env, existing.trace_id, params.id)) return json(COMMISSION_TAKEN, 409);
   if (category === "commission" && existing.category !== "commission") {
     const shared = await env.DB.prepare("SELECT 1 AS x FROM trace_point_refs WHERE point_id = ?").bind(params.id).first();
-    if (shared) return json({ error: "Dieser Punkt ist in mehreren Looks eingebunden und kann kein Commission-Startpunkt sein." }, 409);
+    if (shared) return json({ error: "Dieser Punkt ist in mehreren Looks eingebunden und kann kein Keepsake sein." }, 409);
   }
 
   await env.DB.prepare(

@@ -22,7 +22,7 @@ add("POST", "/api/traces/:id/shared", async ({ env, params, body }) => {
   const point = await env.DB.prepare("SELECT id, trace_id, category FROM points WHERE id = ?").bind(pointId).first();
   const trace = await env.DB.prepare("SELECT id FROM traces WHERE id = ?").bind(params.id).first();
   if (!point || !trace) return json({ error: "Nicht gefunden" }, 404);
-  if (point.category !== "lost_and_found") return json({ error: "Nur Lost-&-Found-Punkte können in mehreren Looks vorkommen." }, 400);
+  if (point.category !== "lost_and_found") return json({ error: "Nur Castoffs können in mehreren Looks vorkommen." }, 400);
   if (point.trace_id === params.id) return json({ error: "Dieser Punkt gehört schon zu diesem Look." }, 409);
 
   const existing = await env.DB.prepare("SELECT 1 AS x FROM trace_point_refs WHERE trace_id = ? AND point_id = ?").bind(params.id, pointId).first();

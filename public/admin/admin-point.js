@@ -9,7 +9,7 @@ function pointPayload(point) {
   };
 }
 
-// Speichert Änderungen; bei einem Fehler (z.B. zweite Commission) wird zurückgesetzt.
+// Speichert Änderungen; bei einem Fehler (z.B. zweites Keepsake) wird zurückgesetzt.
 async function savePoint(point, patch) {
   const before = { ...point };
   Object.assign(point, patch);
@@ -196,7 +196,7 @@ function showPoint(pointId) {
       field("Type", category),
       field("Title", title),
       field("Text", text),
-      h("div", { class: "coords" }, "Trace-ID (GPS number of the find location): " + traceIdOf(point) + " — drag the marker on the map to move it; the ID changes with it.")),
+      h("div", { class: "coords" }, "Transit ID (GPS number of the place where the piece was found or handed over): " + traceIdOf(point) + " — drag the marker on the map to move it; the ID changes with it.")),
     specs,
     h("section", { class: "section" },
       h("div", { class: "section-title" }, h("span", { class: "label" }, "Media (images, video, 3D .glb, audio)")),
@@ -207,7 +207,7 @@ function showPoint(pointId) {
       buildMediaList(point, true)),
     h("section", { class: "section" },
       h("div", { class: "section-title" }, h("span", { class: "label" }, "Linked points")),
-      h("p", { class: "hint" }, "E.g. a Lost & Found piece used to repair a commission piece. The link shows on both points."),
+      h("p", { class: "hint" }, "E.g. a castoff used to repair or extend a keepsake. The link shows on both points."),
       buildLinkEditor(point)),
     hasWorkshop ? h("section", { class: "section" },
       field("Workshop comment", comment),

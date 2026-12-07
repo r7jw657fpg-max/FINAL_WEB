@@ -61,7 +61,7 @@ function buildSharedPicker(trace) {
   const holder = h("div", {}, h("p", { class: "hint" }, "Loading …"));
   api("/api/shareable?trace_id=" + encodeURIComponent(trace.id)).then(list => {
     if (!list.length) {
-      holder.replaceChildren(h("p", { class: "hint" }, "No Lost & Found points from other looks available yet."));
+      holder.replaceChildren(h("p", { class: "hint" }, "No castoffs from other looks available yet."));
       return;
     }
     holder.replaceChildren(...list.map(item => h("div", { class: "row" },
@@ -232,13 +232,13 @@ async function showTrace(id) {
       h("div", { class: "section-title" }, h("span", { class: "label" }, "Points"), placeButton),
       h("p", { class: "hint" }, hasStart
         ? "Click “Place point”, then click the map. Drag markers to move them."
-        : "Start with the commission: click “Place point”, then click the map where the trace begins."),
+        : "Start with the keepsake: click “Place point”, then click the map where it was handed over."),
       buildPointList()),
     h("section", { class: "section" },
       h("div", { class: "section-title" }, h("span", { class: "label" }, "Hotspots on the look photo")),
       buildHotspotEditor(trace)),
     h("section", { class: "section" },
-      h("div", { class: "section-title" }, h("span", { class: "label" }, "Use an existing Lost & Found point")),
+      h("div", { class: "section-title" }, h("span", { class: "label" }, "Use an existing castoff")),
       h("p", { class: "hint" }, "Use a find location from another look here too. It is the same point: edits apply in every look that uses it."),
       buildSharedPicker(trace)),
     h("section", { class: "section" },

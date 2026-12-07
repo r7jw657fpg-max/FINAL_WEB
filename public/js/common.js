@@ -2,7 +2,8 @@
 const MAPBOX_TOKEN = "pk.eyJ1IjoibGVvbnJvY2EiLCJhIjoiY21wYmY1Yjl6MDNxczJxc2U0MzByNHA3OCJ9.-BaGJWtZCr3lKDKP1o9THQ";
 const MAP_STYLE = "mapbox://styles/leonroca/cmu5b7jcz003g01sagg39fgfx";
 
-const CATEGORY_LABELS = { commission: "Commission", lost_and_found: "Lost & Found", scan: "Scan" };
+// Begriffe aus dem Konzept: Keepsake (emotional gehütetes Stück, Startpunkt) und Castoff (im öffentlichen Raum gefunden).
+const CATEGORY_LABELS = { commission: "Keepsake", lost_and_found: "Castoff", scan: "Scan" };
 
 async function api(path, options = {}) {
   const response = await fetch(path, {
@@ -79,7 +80,7 @@ function autoSpots(points) {
   return out;
 }
 
-// Die Trace-ID eines Kleidungsstücks ist die GPS-Nummer seines Fundorts.
+// Die Transit ID eines Kleidungsstücks ist die GPS-Nummer seines Fund- bzw. Übergabeorts.
 function traceIdOf(point) {
   return Number(point.lat).toFixed(5) + ", " + Number(point.lng).toFixed(5);
 }

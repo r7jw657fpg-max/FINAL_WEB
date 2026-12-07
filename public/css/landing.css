@@ -1,4 +1,4 @@
-/* Landing Page: Start-Logo, Header mit Logo/Intro/Trace-ID, darunter das Look-Raster. */
+/* Landing Page: Start-Logo, Logo, Look-Raster, darunter Transit-ID-Eingabe und Projekttext. */
 #bg {
   position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--bg) center / cover no-repeat;
 }
@@ -47,7 +47,7 @@ html.no-splash #splash { display: none; }
   margin: 0; padding: max(26px, env(safe-area-inset-top)) max(40px, env(safe-area-inset-right)) 4px max(40px, env(safe-area-inset-left));
   display: flex; flex-direction: column; align-items: center;
 }
-/* Unter dem Filmstreifen: Trace-ID-Eingabe und Projekttext */
+/* Unter dem Raster: Transit-ID-Eingabe und Projekttext */
 .about {
   display: flex; flex-direction: column; align-items: center; gap: 26px;
   padding: 30px max(40px, env(safe-area-inset-right)) calc(80px + env(safe-area-inset-bottom)) max(40px, env(safe-area-inset-left));
