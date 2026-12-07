@@ -3,7 +3,7 @@
   position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--bg) center / cover no-repeat;
 }
 #bg.has-image::after {
-  content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--bg) 80%, transparent);
+  content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--bg) 86%, transparent);
 }
 body { background: var(--bg); }
 
@@ -70,49 +70,32 @@ html.no-splash #splash { display: none; }
 .id-form input:focus { background: var(--bg); }
 .id-error { margin: -14px 0 0; font-size: 12px; color: #e0554c; }
 
-/* ===== Filmstreifen: der mittlere Look groß und scharf, die Nachbarn kleiner, dunkler, unscharf ===== */
-.film { --cw: min(calc((100svh - 250px) * .75), 62vw); position: relative; }
-.strip {
-  display: flex; align-items: center; gap: calc(var(--cw) * .1); overflow-x: auto; overflow-y: hidden;
-  scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
-  padding: 2vh calc(50% - var(--cw) / 2) 3vh;
+/* ===== Archiv: asymmetrisches Raster mit leeren Feldern, gestrichelte Hilfslinien auf den Spaltenkanten ===== */
+.archive {
+  --pad: max(40px, env(safe-area-inset-left)); --gap: 28px; --cols: 4;
+  position: relative; max-width: 1500px; margin: 0 auto; padding: 70px var(--pad) 40px;
 }
-.strip::-webkit-scrollbar { display: none; }
-.look {
-  --t: 1; flex: none; width: var(--cw); scroll-snap-align: center; display: block; text-decoration: none;
-  transform: scale(calc(1 - var(--t) * .26)); opacity: calc(1 - var(--t) * .35);
-  filter: brightness(calc(1 - var(--t) * .7)) blur(calc(var(--t) * 3px));
-  transition: transform .25s linear, filter .25s linear;
+.guides {
+  position: absolute; inset: 0 var(--pad); display: grid; grid-template-columns: repeat(var(--cols), 1fr); column-gap: var(--gap); pointer-events: none;
 }
-.look:not(.active) { cursor: pointer; }
+.guides i { border-left: 1px dashed var(--guide); border-right: 1px dashed var(--guide); }
+.corner { position: absolute; top: 18px; font: 10px/1.5 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--fg); }
+.corner.tl { left: calc(var(--pad) + 12px); } .corner.tr { right: calc(var(--pad) + 12px); text-align: right; }
+
+.looks {
+  position: relative; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 46px var(--gap); align-items: start;
+}
+.look { display: block; text-decoration: none; }
 .look-frame {
   position: relative; aspect-ratio: 3 / 4; overflow: hidden; background: var(--soft);
-  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .65);
   -webkit-touch-callout: none; user-select: none; -webkit-user-select: none;
 }
-.look-frame img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.look-frame img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; transition: transform .9s var(--ease); }
+.look:hover .look-frame img { transform: scale(1.025); }
 .look-frame.no-image { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 11px; letter-spacing: .1em; }
-
-.film-cap { display: flex; align-items: center; justify-content: center; gap: 22px; padding: 4px 20px 0; }
-.film-title { text-decoration: none; text-align: center; min-width: 0; }
-.film-code { display: block; font: 10px var(--mono, monospace); letter-spacing: .2em; color: var(--muted); margin-bottom: 6px; }
-.film-name { display: block; font-size: clamp(20px, 2.6vw, 34px); font-weight: 300; letter-spacing: .04em; text-transform: uppercase; line-height: 1.1; }
-.film-title:hover .film-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
-.film-arrow { flex: none; width: 44px; height: 44px; border: 0; background: none; color: var(--fg); font-size: 26px; font-weight: 200; cursor: pointer; opacity: .8; }
-.film-arrow:hover { opacity: 1; } .film-arrow:disabled { opacity: .15; cursor: default; }
-.film-count { margin: 12px 0 0; text-align: center; font: 10px var(--mono, monospace); letter-spacing: .2em; color: var(--muted); }
-
-/* Atmosphäre: das aktive Look-Foto stark vergrößert und unscharf hinter allem */
-#bg .atmo {
-  position: absolute; inset: -12%; width: 124%; height: 124%; object-fit: cover; opacity: 0;
-  filter: blur(80px) saturate(1.4); transform: scale(1.1); transition: opacity 1.4s ease;
-}
-#bg .atmo.on { opacity: .8; }
-[data-theme="light"] #bg .atmo.on { opacity: .35; }
-#bg::before {
-  content: ""; position: absolute; inset: 0; z-index: 1;
-  background: radial-gradient(ellipse at 50% 55%, transparent 0%, color-mix(in srgb, var(--bg) 55%, transparent) 65%, var(--bg) 100%);
-}
+.look-cap { display: flex; gap: 14px; margin-top: 10px; font: 10px/1.45 var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.look-cap span:first-child { flex: none; color: var(--muted); }
+.look:hover .look-cap span:last-child { text-decoration: underline; text-underline-offset: 3px; }
 
 .empty { text-align: center; color: var(--muted); padding: 60px 0; font-size: 13px; }
 
@@ -137,9 +120,11 @@ html.no-splash #splash { display: none; }
   .id-form { width: 100%; flex-direction: column; }
   .id-form input { font-size: 16px; min-height: 48px; padding: 0 14px; border-right: 1px solid var(--line-strong); border-bottom: 0; }
   .id-form .btn { min-height: 48px; padding: 0 16px; width: 100%; }
-  .film { --cw: min(60vw, calc((100svh - 250px) * .75)); }
+  .archive { --pad: max(18px, env(safe-area-inset-left)); --gap: 14px; --cols: 2; padding-top: 64px; }
+  .guides i:nth-child(n+3) { display: none; }
+  .looks { row-gap: 30px; }
+  .look-cap { flex-direction: column; gap: 2px; font-size: 9.5px; }
   .about { padding: 26px max(18px, env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); gap: 22px; }
-  .film-cap { gap: 8px; }
   .lens { width: 120px; height: 120px; }
   .splash-layer { padding: 30vh 14vw; }
   .splash-lens { -webkit-mask-image: radial-gradient(circle 90px at var(--x, -999px) var(--y, -999px), #000 0, #000 89px, transparent 90px); mask-image: radial-gradient(circle 90px at var(--x, -999px) var(--y, -999px), #000 0, #000 89px, transparent 90px); }

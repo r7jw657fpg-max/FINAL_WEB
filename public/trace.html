@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#07080a">
+<meta name="theme-color" content="#e8e9e5">
 <title>Cutting from Memory</title>
 <script>
-  // Theme vor dem ersten Zeichnen setzen (Standard dunkel; ?t=light|dark oder die letzte Wahl).
+  // Theme vor dem ersten Zeichnen setzen (Standard hell/Papier; ?t=light|dark oder die letzte Wahl).
   try {
-    var q = new URLSearchParams(location.search).get("t"), saved = localStorage.getItem("cfm-theme"), t = q || saved || "dark";
-    if (q) localStorage.setItem("cfm-theme", q);
-    document.documentElement.dataset.theme = t === "light" ? "light" : "dark";
-  } catch (e) { document.documentElement.dataset.theme = "dark"; }
+    var q = new URLSearchParams(location.search).get("t"), saved = localStorage.getItem("cfm-theme2"), t = q || saved || "light";
+    if (q) localStorage.setItem("cfm-theme2", q);
+    document.documentElement.dataset.theme = t === "dark" ? "dark" : "light";
+  } catch (e) { document.documentElement.dataset.theme = "light"; }
 </script>
 <link href="https://api.mapbox.com/mapbox-gl-js/v3.30.0/mapbox-gl.css" rel="stylesheet">
 <script type="module" src="https://unpkg.com/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>

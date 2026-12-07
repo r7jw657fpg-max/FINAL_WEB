@@ -1,5 +1,4 @@
-// Landing Page: Header, Looks als Filmstreifen (mittlerer Look groß, Nachbarn kleiner und abgedunkelt),
-// Hintergrund-Atmosphäre aus dem aktiven Look-Foto, Lupe auf dem aktiven Look (Hover am Desktop, Halten am Handy).
+// Landing Page: Header, Looks im asymmetrischen Raster mit bewusst leeren Feldern, Lupe (Hover am Desktop, Halten am Handy).
 const LENS_ZOOM = 3;
 
 function applyLens(frame, img, lens, clientX, clientY, isTouch) {
@@ -33,7 +32,6 @@ function attachLens(link, frame, img, lens) {
   const hide = () => { lens.classList.remove("on"); frame.classList.remove("lens-touch"); };
 
   frame.addEventListener("pointermove", (event) => {
-    if (!link.classList.contains("active")) return;
     if (event.pointerType === "mouse") { applyLens(frame, img, lens, event.clientX, event.clientY, false); return; }
     if (active) applyLens(frame, img, lens, event.clientX, event.clientY, true);
     else if (Math.hypot(event.clientX - startX, event.clientY - startY) > 10) clearTimeout(timer);
@@ -41,7 +39,7 @@ function attachLens(link, frame, img, lens) {
   frame.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") hide(); });
 
   frame.addEventListener("pointerdown", (event) => {
-    if (event.pointerType === "mouse" || !link.classList.contains("active")) return;
+    if (event.pointerType === "mouse") return;
     startX = event.clientX; startY = event.clientY;
     timer = setTimeout(() => {
       active = true;
@@ -88,7 +86,12 @@ function buildLook(trace) {
     frame.innerText = "No image";
   }
 
-  link.append(frame);
+  const parts = splitTitle(trace.title), caption = document.createElement("div");
+  caption.className = "look-cap";
+  caption.innerHTML = "<span></span><span></span>";
+  caption.children[0].textContent = parts.code || "LOOK";
+  caption.children[1].textContent = parts.name;
+  link.append(frame, caption);
   return link;
 }
 
@@ -174,90 +177,25 @@ function setupTraceIdForm() {
   });
 }
 
-/* ===== Filmstreifen ===== */
+/* ===== Raster: Looks auf festen Feldern eines 4er-Rasters (am Handy 2er), dazwischen leere Felder ===== */
 
 function splitTitle(title) {
   const match = title.replace(/\s+/g, " ").trim().match(/^(TRCE-\d+)[-\s]+(.+)$/i);
   return match ? { code: match[1].toUpperCase(), name: match[2].replace(/-/g, " ") } : { code: "", name: title };
 }
 
-function setupFilm(traces) {
-  const strip = document.getElementById("looks"), cards = [...strip.children], bg = document.getElementById("bg");
-  if (!cards.length) return;
-  const atmos = traces.map(trace => {
-    if (!trace.look_image_url) return null;
-    const img = document.createElement("img");
-    img.className = "atmo"; img.alt = ""; img.src = trace.look_image_url; img.decoding = "async";
-    bg.append(img);
-    return img;
+// Belegte Felder pro Block (Zeilen × Spalten); die Lücken sind Absicht.
+const GRID_PATTERNS = {
+  4: { rows: 3, cells: [0, 2, 4, 5, 7, 10, 11] },
+  2: { rows: 3, cells: [0, 3, 4] },
+};
+function placeLooks() {
+  const cols = matchMedia("(max-width: 720px)").matches ? 2 : 4, pattern = GRID_PATTERNS[cols];
+  [...document.getElementById("looks").children].forEach((card, k) => {
+    const cell = pattern.cells[k % pattern.cells.length] + Math.floor(k / pattern.cells.length) * pattern.rows * cols;
+    card.style.gridColumn = (cell % cols) + 1;
+    card.style.gridRow = Math.floor(cell / cols) + 1;
   });
-  const cap = document.getElementById("filmCap"), title = document.getElementById("filmTitle");
-  cap.hidden = false;
-  let active = -1, raf = 0;
-
-  const centerOf = card => card.offsetLeft + card.offsetWidth / 2 - strip.clientWidth / 2;
-  const goTo = (index, smooth = true) => {
-    const card = cards[Math.max(0, Math.min(cards.length - 1, index))];
-    strip.scrollTo({ left: centerOf(card), behavior: smooth ? "smooth" : "auto" });
-  };
-
-  function setActive(index) {
-    if (index === active) return;
-    active = index;
-    const trace = traces[index], parts = splitTitle(trace.title);
-    cards.forEach((card, k) => card.classList.toggle("active", k === index));
-    atmos.forEach((img, k) => img && img.classList.toggle("on", k === index));
-    document.getElementById("filmCode").textContent = parts.code;
-    document.getElementById("filmName").textContent = parts.name;
-    title.href = cards[index].href;
-    document.getElementById("filmCount").textContent = String(index + 1).padStart(2, "0") + " / " + String(cards.length).padStart(2, "0");
-    document.getElementById("filmPrev").disabled = index === 0;
-    document.getElementById("filmNext").disabled = index === cards.length - 1;
-  }
-
-  // Je weiter ein Look von der Mitte entfernt ist, desto kleiner, dunkler und unschärfer.
-  function update() {
-    raf = 0;
-    const step = cards.length > 1 ? Math.abs(centerOf(cards[1]) - centerOf(cards[0])) : 1;
-    let best = 0, bestD = Infinity;
-    cards.forEach((card, k) => {
-      const d = (centerOf(card) - strip.scrollLeft) / step, t = Math.min(1, Math.abs(d));
-      card.style.setProperty("--t", t.toFixed(3));
-      if (Math.abs(d) < bestD) { bestD = Math.abs(d); best = k; }
-    });
-    setActive(best);
-  }
-  const schedule = () => { if (!raf) raf = requestAnimationFrame(update); };
-  strip.addEventListener("scroll", schedule, { passive: true });
-  addEventListener("resize", () => { goTo(active, false); schedule(); });
-
-  // Ein Klick auf einen Nachbarn holt ihn in die Mitte; erst der mittlere Look öffnet sich.
-  cards.forEach((card, k) => card.addEventListener("click", event => {
-    if (k !== active) { event.preventDefault(); goTo(k); }
-  }));
-  document.getElementById("filmPrev").onclick = () => goTo(active - 1);
-  document.getElementById("filmNext").onclick = () => goTo(active + 1);
-  document.addEventListener("keydown", event => {
-    if (event.target.tagName === "INPUT" || document.getElementById("splash")) return;
-    if (event.key === "ArrowRight") goTo(active + 1);
-    if (event.key === "ArrowLeft") goTo(active - 1);
-    if (event.key === "Enter" && document.activeElement === document.body) location.href = cards[active].href;
-  });
-  // Mausrad am Desktop: erst scrollt die Seite bis zum Anschlag, danach blättert das Rad seitwärts durch die Looks.
-  let wheelLock = 0;
-  strip.addEventListener("wheel", event => {
-    if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
-    const root = document.scrollingElement;
-    const pageCanScroll = event.deltaY > 0 ? root.scrollTop + innerHeight < root.scrollHeight - 2 : root.scrollTop > 0;
-    if (pageCanScroll) return;
-    event.preventDefault();
-    const now = performance.now();
-    if (now < wheelLock || Math.abs(event.deltaY) < 4) return;
-    wheelLock = now + 450;
-    goTo(active + (event.deltaY > 0 ? 1 : -1));
-  }, { passive: false });
-
-  update();
 }
 
 async function initLanding() {
@@ -280,7 +218,9 @@ async function initLanding() {
   const looks = document.getElementById("looks");
   traces.forEach(trace => looks.appendChild(buildLook(trace)));
   document.getElementById("empty").hidden = traces.length > 0;
-  setupFilm(traces);
+  document.getElementById("lookCount").textContent = "/" + String(traces.length).padStart(2, "0") + " looks";
+  placeLooks();
+  matchMedia("(max-width: 720px)").addEventListener("change", placeLooks);
 }
 
 initLanding().catch(error => {

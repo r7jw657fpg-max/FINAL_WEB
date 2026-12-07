@@ -40,7 +40,7 @@ function setupThemeToggle(button) {
   button.addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
     document.documentElement.dataset.theme = next;
-    try { localStorage.setItem("cfm-theme", next); } catch (e) {}
+    try { localStorage.setItem("cfm-theme2", next); } catch (e) {}
   });
 }
 
