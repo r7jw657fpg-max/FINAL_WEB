@@ -34,7 +34,7 @@ Ohne R2-Zugangsdaten laufen Uploads lokal über den Worker (`/api/dev-upload`). 
 
 ## Neue Migrationen (Redesign)
 
-`migrations/0007_piece_specs.sql` (Datenblatt-Felder) und `migrations/0008_hotspots.sql` (Körperzone, Hotspots) sind rein additiv. Vor dem Deploy: `npx wrangler d1 execute karten-db --remote --file migrations/0007_piece_specs.sql`, dann `0008_hotspots.sql`.
+`migrations/0007_piece_specs.sql` (Datenblatt-Felder) und `migrations/0008_hotspots.sql` (Körperzone, Hotspots) sind rein additiv. Vor dem Deploy: `npx wrangler d1 execute karten-db --remote --file migrations/0007_piece_specs.sql`, dann `0008_hotspots.sql`. Danach die bestehenden Inhalte einspeisen: `seeds/redesign-content.sql` (Hotspots, Körperzonen, Datenblatt aus den Texten; füllt nur leere Felder).
 
 ## Live schalten (v1 -> v2)
 

@@ -99,6 +99,16 @@ async function initTrace() {
 
   document.getElementById("stage").replaceChildren(buildScene());
   document.getElementById("message").hidden = true;
+  // Pieces ohne Foto (oft nur 3D-Scan): das erste unbearbeitete Werkstatt-Foto dient als Vorschau im Netzwerk.
+  T.points.forEach((p, i) => {
+    if (p.img || !p.workshop_count) return;
+    loadWorkshop(p).then(entries => {
+      const entry = entries.find(e => e.kind === "raw") || entries[0];
+      if (!entry || p.img) return;
+      p.img = entry.image_url;
+      W.items[i].th.replaceChildren(thumbEl(p));
+    });
+  });
 
   // Über die Trace-ID (?point=…) geht es direkt zum Kleidungsstück.
   const wanted = new URLSearchParams(location.search).get("point");
