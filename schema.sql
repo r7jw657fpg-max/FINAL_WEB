@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS look_hotspots (
 CREATE TABLE IF NOT EXISTS point_media (
   id TEXT PRIMARY KEY,
   point_id TEXT NOT NULL,
-  kind TEXT NOT NULL,                        -- image | video | model | audio
+  kind TEXT NOT NULL,                        -- image | video | model | audio | label (Etiketten-Scan)
   url TEXT NOT NULL,
   caption TEXT NOT NULL DEFAULT '',
   sort_order INTEGER NOT NULL DEFAULT 0,

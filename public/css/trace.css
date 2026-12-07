@@ -141,16 +141,26 @@ body.trace-page button { cursor: pointer; }
 .kv > * { padding: 6px 0; border-bottom: 1px solid var(--line); } .kv .k { color: var(--mute); }
 .tbd { display: inline-block; border: 1px dashed var(--mute); color: var(--mute); padding: 0 6px; font-size: 9.5px; letter-spacing: .14em; }
 .story { font-size: 15px; line-height: 1.7; white-space: pre-wrap; margin: 0 0 10px; } .story.cm { color: var(--mute); font-size: 14px; }
-.ps { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
-.ps button { flex: none; width: 78px; background: none; border: 0; padding: 0; text-align: left; }
-.ps img { width: 78px; height: 104px; object-fit: cover; display: block; border: 1px solid var(--line2); }
-.ps span { display: block; margin-top: 4px; font: 9px/1.35 var(--mono); color: var(--mute); text-transform: uppercase; max-width: 78px; overflow: hidden; text-overflow: ellipsis; }
+/* Werkstatt-Prozess: große Bilder im Raster */
+.pg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 6px; }
+.pg button, .lbls button { background: none; border: 0; padding: 0; text-align: left; cursor: zoom-in; }
+.pg img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; border: 1px solid var(--line2); background: var(--soft); }
+.pg span, .lbls span { display: block; margin-top: 5px; font: 10px/1.4 var(--mono); color: var(--mute); text-transform: uppercase; }
+/* Etiketten-Scans im Datenblatt */
+.lbls { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 6px; }
+.lbls img { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; border: 1px solid var(--line2); background: var(--soft); }
+.panel .kv + .pl { margin-top: 14px; }
 .pl { font: 10px var(--mono); letter-spacing: .12em; color: var(--mute); text-transform: uppercase; margin: 8px 0; }
 .rel { width: 100%; display: grid; grid-template-columns: 62px 1fr; gap: 14px; background: none; border: 1px solid var(--line); padding: 10px; text-align: left; margin-bottom: 8px; }
 .rel:hover { border-color: var(--ink); }
 .rel .th { aspect-ratio: 3 / 4; background: var(--soft); border: 1px solid var(--line2); overflow: hidden; display: grid; place-items: center; } .rel .th img { width: 100%; height: 100%; object-fit: cover; }
 .rel .nm { font-size: 14px; text-transform: uppercase; margin: 2px 0 4px; } .rel p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--mute); }
-.loc { border: 1px solid var(--line); padding: 10px; } .loc svg { display: block; width: 100%; height: 150px; }
+.loc { border: 1px solid var(--line); padding: 10px; }
+.locmap { position: relative; display: block; width: 100%; aspect-ratio: 2 / 1; padding: 0; border: 0; background: var(--soft); cursor: pointer; overflow: hidden; }
+.locmap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s var(--ease); }
+.locmap:hover img { transform: scale(1.03); }
+.locmap span { display: none; }
+.locmap.off img { display: none; } .locmap.off span { display: grid; place-items: center; height: 100%; font: 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
 .loc .row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font: 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
 .panel > .blk { animation: labIn .7s var(--ease) both; } @keyframes labIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 

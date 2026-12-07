@@ -131,7 +131,7 @@ function buildScene() {
   let swipeX = null, swipeY = 0;
   panel.addEventListener("touchstart", e => {
     const t = e.touches[0]; swipeY = t.clientY;
-    swipeX = e.target.closest(".ps, .pview, audio, video") ? null : t.clientX;
+    swipeX = e.target.closest(".pview, .locmap, audio, video") ? null : t.clientX;
   }, { passive: true });
   panel.addEventListener("touchend", e => {
     if (swipeX == null || W.cam !== 2) return;
@@ -184,7 +184,7 @@ function updateBar() {
   if (!W) return;
   const { bBack, bPrev, txt, bNext, bGo } = W.bar;
   const set = (button, label, onclick) => { button.hidden = !label; if (label) button.textContent = label; button.onclick = onclick || null; button.disabled = false; };
-  const label = p => "<b>" + p.ref + "</b>" + esc(p.name);
+  const label = p => esc(p.name);
   set(bPrev); set(bNext);
   if (W.cam === 0 && W.preview != null) {
     const p = T.points[W.preview];

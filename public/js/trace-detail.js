@@ -39,11 +39,11 @@ function fillPanel(p) {
   // Navigation
   const nav = el("div", "pback blk"), prev = T.points[p.idx - 1], next = T.points[p.idx + 1];
   const button = (text, onclick, off) => { const b = el("button", "btn", text); if (off) b.disabled = true; b.onclick = onclick; return b; };
-  nav.append(button("← Network", () => go("#net")), button("‹ " + (prev ? prev.ref : ""), () => go("#p/" + prev.id), !prev), button((next ? next.ref : "") + " ›", () => go("#p/" + next.id), !next));
+  nav.append(button("← Network", () => go("#net")), button("‹", () => go("#p/" + prev.id), !prev), button("›", () => go("#p/" + next.id), !next));
   panel.append(nav);
 
-  // Medien
-  const view = el("div", "pview"), tabs = el("div", "mt"), media = p.media.filter(m => m.kind !== "audio");
+  // Medien (Etiketten-Scans und Audio erscheinen weiter unten)
+  const view = el("div", "pview"), tabs = el("div", "mt"), media = p.media.filter(m => m.kind !== "audio" && m.kind !== "label");
   const show = index => {
     view.innerHTML = ""; const m = media[index];
     [...tabs.children].forEach((b, k) => b.classList.toggle("on", k === index));
@@ -64,51 +64,52 @@ function fillPanel(p) {
   media.forEach((m, i) => { const b = el("button", "", m.kind === "image" ? "IMG " + (++ic) : m.kind === "video" ? "VID " + (++iv) : "3D SCAN"); b.onclick = () => show(i); tabs.append(b); });
   const mediaBlock = el("div", "blk"); mediaBlock.append(view); if (media.length > 1) mediaBlock.append(tabs); panel.append(mediaBlock); show(0);
 
-  block('<div class="ref">' + p.ref + " · " + TYPE[p.category] + "</div><h2>" + esc(p.name) + "</h2>");
+  block("<h2>" + esc(p.name) + "</h2>");
 
-  // Datenblatt
-  const val = v => (v && String(v).trim()) ? esc(v) : TBD;
-  const rows = [
-    ["Ref", p.ref], ["Type", TYPE[p.category] + (p.category === "commission" ? " (start of trace)" : "")], ["Trace-ID", coord(p)],
-    ["From origin", p.km != null ? p.km.toFixed(2) + " km" : "—"],
-    ["Media", [p.nImg && "IMG " + p.nImg, p.nModel && "3D " + p.nModel, p.nAudio && "AUDIO " + p.nAudio].filter(Boolean).join(" · ") || TBD],
-    ["Process", '<span data-process>…</span>'],
-    ["Material", val(p.material)], ["Composition", val(p.composition)], ["Condition", val(p.condition)], ["Found on", val(p.found_on)], ["Status", val(p.status)],
-  ];
+  // Datenblatt: Typ, Trace-ID, Etiketten-Scans, Verlinkungen
+  const labels = p.media.filter(m => m.kind === "label");
+  const rows = [["Type", TYPE[p.category]], ["Trace-ID", coord(p)]];
+  if (!labels.length) rows.push(["Label", TBD]);
   const spec = block('<div class="sec"><b>01</b> Specification</div><div class="kv">' + rows.map(r => '<div class="k">' + r[0] + "</div><div>" + r[1] + "</div>").join("") + "</div>");
   spec.dataset.s = "spec";
+  if (labels.length) {
+    spec.append(el("div", "pl", "Label" + (labels.length > 1 ? "s" : "") + " ↓"));
+    const grid = el("div", "lbls");
+    labels.forEach(m => { const b = el("button", "", '<img loading="lazy" decoding="async" alt="" src="' + esc(m.url) + '">' + (m.caption ? "<span>" + esc(m.caption) + "</span>" : "")); b.onclick = () => lightbox(m.url); grid.append(b); });
+    spec.append(grid);
+  }
+  const linked = p.links.map(link => [link, T.points.find(x => x.id === link.point_id)]).filter(([, o]) => o);
+  if (linked.length) {
+    spec.append(el("div", "pl", "Linked with ↓"));
+    linked.forEach(([link, o]) => {
+      const r = el("button", "rel"), th = el("div", "th"); th.append(thumbEl(o));
+      const t = el("div", "", '<div class="pl" style="margin:0">⇄ ' + TYPE[o.category] + '</div><div class="nm">' + esc(o.name) + "</div><p>" + esc(link.note || "") + "</p>");
+      r.append(th, t); r.onclick = () => go("#p/" + o.id); spec.append(r);
+    });
+  }
 
   // Story
   const story = (p.text || "").trim(), comment = (p.item_comment || "").trim();
   if (story || comment) block('<div class="sec"><b>02</b> Story</div>' + (story ? '<p class="story">' + esc(story) + "</p>" : "") + (comment ? '<p class="story cm">' + esc(comment) + "</p>" : ""));
   p.media.filter(m => m.kind === "audio").forEach(m => block('<audio controls preload="none" src="' + esc(m.url) + '" style="width:100%"></audio>' + (m.caption ? '<div class="pl">' + esc(m.caption) + "</div>" : "")));
 
-  // Werkstatt-Prozess: lädt nach, verschwindet wenn leer
+  // Werkstatt-Prozess: große Bilder, lädt nach, verschwindet wenn leer
   const process = block(""); process.dataset.s = "process"; process.hidden = true;
   loadWorkshop(p).then(entries => {
-    const cell = spec.querySelector("[data-process]"), raw = entries.filter(e => e.kind === "raw"), changes = entries.filter(e => e.kind === "change");
-    if (cell) cell.innerHTML = entries.length ? "RAW " + raw.length + " → CHANGE " + changes.length : TBD;
+    const raw = entries.filter(e => e.kind === "raw"), changes = entries.filter(e => e.kind === "change");
     if (!entries.length || W.sel !== p.idx) return;
-    const strip = (title, list) => list.length ? '<div class="pl">' + title + '</div><div class="ps">' + list.map(e => '<button data-u="' + esc(e.image_url) + '"><img loading="lazy" decoding="async" src="' + esc(e.image_url) + '" alt=""><span>' + esc(e.caption || "—") + "</span></button>").join("") + "</div>" : "";
-    process.innerHTML = '<div class="sec"><b>03</b> Process</div>' + strip("Unprocessed ↓", raw) + strip("Changes ↓", changes);
+    const grid = (title, list) => list.length ? '<div class="pl">' + title + '</div><div class="pg">' + list.map(e => '<button data-u="' + esc(e.image_url) + '"><img loading="lazy" decoding="async" src="' + esc(e.image_url) + '" alt="">' + (e.caption ? "<span>" + esc(e.caption) + "</span>" : "") + "</button>").join("") + "</div>" : "";
+    process.innerHTML = '<div class="sec"><b>03</b> Process</div>' + grid("Unprocessed ↓", raw) + grid("Changes ↓", changes);
     process.querySelectorAll("button[data-u]").forEach(b => b.onclick = () => lightbox(b.dataset.u));
     process.hidden = false;
     if (W.pendingSection === "process") scrollToSection("process");
   });
 
-  // Verwandtes (Verlinkungen)
-  if (p.links.length) {
-    const related = block('<div class="sec"><b>04</b> Related</div>');
-    p.links.forEach(link => {
-      const o = T.points.find(x => x.id === link.point_id); if (!o) return;
-      const r = el("button", "rel"), th = el("div", "th"); th.append(thumbEl(o));
-      const t = el("div", "", '<div class="pl" style="margin:0">⇄ ' + o.ref + " · " + TYPE[o.category] + '</div><div class="nm">' + esc(o.name) + "</div><p>" + esc(link.note || "") + "</p>");
-      r.append(th, t); r.onclick = () => go("#p/" + o.id); related.append(r);
-    });
-  }
-
-  // Ort
-  const loc = block(locatorHtml(p)); loc.dataset.s = "loc"; loc.querySelector("button").onclick = () => openMap(p);
+  // Ort: Kartenvorschau, Klick öffnet die große Karte
+  const loc = block(locatorHtml(p)); loc.dataset.s = "loc";
+  loc.querySelectorAll("button").forEach(b => b.onclick = () => openMap(p));
+  const shot = loc.querySelector(".locmap img");
+  shot.onerror = () => { shot.closest(".locmap").classList.add("off"); };
   panel.scrollTop = 0;
   if (W.pendingSection && W.pendingSection !== "process") setTimeout(() => scrollToSection(W.pendingSection), 900);
 }
@@ -117,18 +118,14 @@ function scrollToSection(name) {
   if (target && !target.hidden) { W.pendingSection = null; target.scrollIntoView({ behavior: "smooth", block: "start" }); }
 }
 
-// Mini-Lageplan aus den GPS-Punkten des Looks (technische Zeichnung, kein Kartenmaterial).
+// Kartenvorschau als statisches Bild im Kartenstil der Website (Mapbox Static Images): alle Pieces, das aktuelle hervorgehoben.
 function locatorHtml(p) {
-  const pts = T.points, la = pts.map(q => q.lat), ln = pts.map(q => q.lng);
-  const minLa = Math.min(...la), maxLa = Math.max(...la), minLn = Math.min(...ln), maxLn = Math.max(...ln);
-  const Wd = 400, H = 150, m = 20;
-  const sx = q => m + (q.lng - minLn) / ((maxLn - minLn) || 1) * (Wd - 2 * m), sy = q => H - m - (q.lat - minLa) / ((maxLa - minLa) || 1) * (H - 2 * m);
-  let s = '<svg viewBox="0 0 ' + Wd + " " + H + '" preserveAspectRatio="xMidYMid meet" fill="none" stroke="currentColor" stroke-width="1"><rect x="1" y="1" width="' + (Wd - 2) + '" height="' + (H - 2) + '" opacity=".25"/>';
-  if (T.origin) pts.forEach(q => { if (q !== T.origin) s += '<line x1="' + sx(T.origin) + '" y1="' + sy(T.origin) + '" x2="' + sx(q) + '" y2="' + sy(q) + '" opacity=".25" stroke-dasharray="3 4"/>'; });
-  pts.forEach(q => {
-    const x = sx(q), y = sy(q), cur = q === p;
-    s += q.category === "commission" ? '<rect x="' + (x - 4) + '" y="' + (y - 4) + '" width="8" height="8" fill="' + (cur ? "currentColor" : "none") + '"/>' : '<circle cx="' + x + '" cy="' + y + '" r="3.2" fill="' + (cur ? "currentColor" : "none") + '"/>';
-    if (cur) s += '<circle cx="' + x + '" cy="' + y + '" r="11"/>';
-  });
-  return '<div class="sec"><b>05</b> Location</div><div class="loc">' + s + '</svg><div class="row"><span>□ origin · ○ piece</span><button class="btn">Open map →</button></div></div>';
+  const at = q => q.lng.toFixed(5) + "," + q.lat.toFixed(5);
+  const pins = T.points.filter(q => q !== p).map(q => (q.category === "commission" ? "pin-s-star+8a8a8a(" : "pin-s+8a8a8a(") + at(q) + ")");
+  pins.push("pin-l+e0554c(" + at(p) + ")");
+  const style = MAP_STYLE.replace("mapbox://styles/", "");
+  const url = "https://api.mapbox.com/styles/v1/" + style + "/static/" + pins.join(",") +
+    "/auto/640x320@2x?padding=48&access_token=" + MAPBOX_TOKEN;
+  return '<div class="sec"><b>04</b> Location</div><div class="loc"><button class="locmap" aria-label="Open map"><img loading="lazy" decoding="async" alt="" src="' + url + '"><span>Map preview not available</span></button>' +
+    '<div class="row"><span>' + coord(p) + '</span><button class="btn">Open map →</button></div></div>';
 }

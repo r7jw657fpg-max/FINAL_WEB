@@ -25,8 +25,10 @@ async function savePoint(point, patch) {
   }
 }
 
-function buildMediaList(point) {
+// labels = true: nur die Etiketten-Scans (kind "label"), sonst alle übrigen Medien.
+function buildMediaList(point, labels = false) {
   const holder = h("div");
+  const mine = m => (m.kind === "label") === labels;
 
   async function persistOrder() {
     await api("/api/points/" + point.id + "/media/reorder", {
@@ -35,19 +37,24 @@ function buildMediaList(point) {
   }
 
   function render() {
-    const rows = point.media.map((item, index) => {
+    const list = point.media.filter(mine);
+    const rows = list.map((item, index) => {
       const caption = h("input", { type: "text", value: item.caption || "", placeholder: "Caption (optional)" });
       caption.addEventListener("change", async () => {
         item.caption = caption.value;
         await api("/api/media/" + item.id, { method: "PUT", body: JSON.stringify({ caption: item.caption }) });
         setStatus("Saved.");
       });
-      const move = async (delta) => { if (moveInArray(point.media, index, delta)) { await persistOrder(); render(); } };
+      const move = async (delta) => {
+        if (!moveInArray(list, index, delta)) return;
+        point.media = [...point.media.filter(m => !mine(m)), ...list];
+        await persistOrder(); render();
+      };
       return h("div", { class: "row" },
-        h("div", { class: "thumb-box square" }, item.kind === "image" ? h("img", { src: item.url, alt: "" }) : item.kind.toUpperCase()),
+        h("div", { class: "thumb-box square" }, item.kind === "image" || item.kind === "label" ? h("img", { src: item.url, alt: "" }) : item.kind.toUpperCase()),
         h("div", { class: "grow" }, caption),
         h("button", { class: "icon-btn", disabled: index === 0, onclick: () => move(-1) }, "↑"),
-        h("button", { class: "icon-btn", disabled: index === point.media.length - 1, onclick: () => move(1) }, "↓"),
+        h("button", { class: "icon-btn", disabled: index === list.length - 1, onclick: () => move(1) }, "↓"),
         h("button", {
           class: "icon-btn",
           onclick: async () => {
@@ -62,10 +69,10 @@ function buildMediaList(point) {
     holder.replaceChildren(
       ...rows,
       h("input", {
-        type: "file", accept: "image/*,video/*,audio/*,.glb,.gltf", multiple: true,
+        type: "file", accept: labels ? "image/*" : "image/*,video/*,audio/*,.glb,.gltf", multiple: true,
         onchange: async (event) => {
           await uploadFiles(event.target.files, async (url, file) => {
-            const kind = mediaKindFromFile(file);
+            const kind = labels ? "label" : mediaKindFromFile(file);
             const created = await api("/api/points/" + point.id + "/media", {
               method: "POST", body: JSON.stringify({ kind, url }),
             });
@@ -167,20 +174,8 @@ function showPoint(pointId) {
   const comment = h("textarea", { value: point.item_comment });
   comment.addEventListener("change", () => savePoint(point, { item_comment: comment.value }));
 
-  // Datenblatt: erscheint auf der Website als Specification des Pieces (leer = "TBD").
-  const specInput = (key, label, props = {}) => {
-    const input = h("input", { type: "text", value: point[key] || "", ...props });
-    input.addEventListener("change", () => savePoint(point, { [key]: input.value }));
-    return field(label, input);
-  };
   const specs = h("section", { class: "section" },
-    h("div", { class: "section-title" }, h("span", { class: "label" }, "Specification (data sheet)")),
-    specInput("material", "Material", { placeholder: "e.g. Wool, felted" }),
-    specInput("composition", "Composition", { placeholder: "e.g. 100% wool" }),
-    specInput("condition", "Condition", { placeholder: "e.g. Good, minor wear" }),
-    specInput("found_on", "Found on", { type: "date" }),
-    specInput("status", "Status", { placeholder: "Found / In progress / Finished", list: "statusList" }),
-    h("datalist", { id: "statusList" }, ["Found", "In progress", "Finished"].map(v => h("option", { value: v }))));
+    h("div", { class: "section-title" }, h("span", { class: "label" }, "Hotspot")));
 
   // Körperzone: bestimmt, wo der Hotspot beim automatischen Platzieren auf dem Look-Foto landet.
   const zone = h("select", {},
@@ -206,6 +201,10 @@ function showPoint(pointId) {
     h("section", { class: "section" },
       h("div", { class: "section-title" }, h("span", { class: "label" }, "Media (images, video, 3D .glb, audio)")),
       buildMediaList(point)),
+    h("section", { class: "section" },
+      h("div", { class: "section-title" }, h("span", { class: "label" }, "Label scans (original labels)")),
+      h("p", { class: "hint" }, "Scans of the original care/brand labels. They appear in the piece's specification on the website."),
+      buildMediaList(point, true)),
     h("section", { class: "section" },
       h("div", { class: "section-title" }, h("span", { class: "label" }, "Linked points")),
       h("p", { class: "hint" }, "E.g. a Lost & Found piece used to repair a commission piece. The link shows on both points."),

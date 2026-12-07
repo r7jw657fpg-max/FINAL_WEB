@@ -1,7 +1,7 @@
 // Medien eines Punkts (Bild, Video, 3D-Modell, Audio) und Werkstatt-Fotos.
 import { add, json, newId, nextSortOrder, num, reorderStatements, str } from "../lib.js";
 
-const MEDIA_KINDS = ["image", "video", "model", "audio"];
+const MEDIA_KINDS = ["image", "video", "model", "audio", "label"];
 const WORKSHOP_KINDS = ["raw", "change"];
 
 add("POST", "/api/points/:id/media", async ({ env, params, body }) => {
