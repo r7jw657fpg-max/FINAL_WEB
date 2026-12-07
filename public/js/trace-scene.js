@@ -4,15 +4,25 @@ let W = null, raf = 0, until = 0;
 const SVG = "http://www.w3.org/2000/svg";
 const svgEl = tag => document.createElementNS(SVG, tag);
 const isMobile = () => matchMedia("(max-width: 860px)").matches;
+const isTouch = () => matchMedia("(hover: none)").matches; // kein Hover: erstes Tippen zeigt an, zweites öffnet
 const hud = (left, right) => { document.getElementById("hudL").innerHTML = left; if (right !== undefined) document.getElementById("hudR").innerHTML = right; };
 const go = hash => { location.hash = hash; };
 
-/* Zielpositionen der Knoten: Kamera 0 = Spalten links/rechts neben dem Foto, Kamera 1/2 = Ring um das Look-Bild. */
+/* Zielpositionen der Knoten: Kamera 0 = Spalten links/rechts neben dem Foto (am Handy: Reihen darüber und darunter),
+   Kamera 1/2 = Ring um das Look-Bild. */
 function ringPositions(n) {
   return Array.from({ length: n }, (_, i) => { const a = Math.PI + i * 2 * Math.PI / n; return { x: 50 + 38 * Math.cos(a), y: 50 + 29 * Math.sin(a) }; });
 }
 function columnPositions(points, spots) {
   const order = points.map((p, i) => ({ i, hx: spots[p.id].x, hy: spots[p.id].y })).sort((a, b) => a.hy - b.hy);
+  if (isMobile()) {
+    // Hochformat: obere Hälfte der Hotspots in die Reihe über dem Foto, der Rest darunter, jeweils nach x sortiert.
+    const half = Math.ceil(order.length / 2), rows = [order.slice(0, half), order.slice(half)], out = {};
+    rows.forEach((row, r) => row.sort((a, b) => a.hx - b.hx).forEach((o, k) => {
+      out[o.i] = { x: row.length === 1 ? 50 : 13 + k * (74 / (row.length - 1)), y: r ? 90 : 10 };
+    }));
+    return out;
+  }
   const left = order.filter(o => o.hx < 50), right = order.filter(o => o.hx >= 50), out = {};
   const place = (list, x) => list.forEach((o, k) => { out[o.i] = { x, y: list.length === 1 ? 50 : 16 + k * (68 / (list.length - 1)) }; });
   place(left, isMobile() ? 12 : 11); place(right, isMobile() ? 88 : 89);
@@ -22,6 +32,7 @@ function columnPositions(points, spots) {
 function buildScene() {
   const points = T.points, n = points.length;
   const spots = T.spots, cols = columnPositions(points, spots), ring = ringPositions(n);
+  let layoutMobile = isMobile();
   const root = el("section", "scene snap");
 
   // Kopf: Look-Titel, Ebenen-Schalter, Wechsel zu anderen Looks
@@ -84,26 +95,58 @@ function buildScene() {
   const panel = el("aside", "panel");
   const cap = el("div", "cap l", n ? "Hover a hotspot — the strands light up" : "No pieces yet");
   net.append(world, strands, centerLabel, panel, cap);
-  root.append(head, net);
 
-  W = { root, net, world, wrap, hero, strands, items, links, panel, steps, cam: 0, sel: null, pendingSection: null, cap };
+  // Handy: Leiste unten mit Zurück, Hinweis bzw. gewähltem Piece und der nächsten Aktion.
+  const bar = el("nav", "mbar"), bBack = el("button", "mb-back"), bPrev = el("button", "mb-arrow", "‹"), txt = el("div", "mb-txt"), bNext = el("button", "mb-arrow", "›"), bGo = el("button", "mb-go");
+  bPrev.setAttribute("aria-label", "Previous piece"); bNext.setAttribute("aria-label", "Next piece");
+  bar.append(bBack, bPrev, txt, bNext, bGo);
+  root.append(head, net, bar);
+
+  W = { root, net, world, wrap, hero, strands, items, links, panel, steps, cam: 0, sel: null, pendingSection: null, cap,
+    bar: { bBack, bPrev, txt, bNext, bGo }, preview: null, demo: null, demoDone: false };
 
   // Hover und Klick: Strang leuchtet, Foto-Hotspot und Knoten gehören zusammen.
   const light = (i, on) => {
     items.forEach((it, k) => { const lit = on && k === i; it.g.classList.toggle("on", lit); it.hs.classList.toggle("on", lit); it.nd.classList.toggle("on", lit); });
     strands.classList.toggle("dimmed", on); kick();
   };
+  W.light = light;
   items.forEach((it, i) => {
     const p = it.p;
-    const over = () => { light(i, true); hud("<b>" + p.ref + "</b> &nbsp; " + esc(p.name) + (p.km != null ? " &nbsp; " + p.km.toFixed(1) + " km from origin" : " &nbsp; origin")); };
-    const away = () => { light(i, false); camHud(); };
+    const over = () => { if (isTouch()) return; light(i, true); hud("<b>" + p.ref + "</b> &nbsp; " + esc(p.name) + (p.km != null ? " &nbsp; " + p.km.toFixed(1) + " km from origin" : " &nbsp; origin")); };
+    const away = () => { if (isTouch()) return; light(i, false); camHud(); };
     [it.hs, it.nd].forEach(target => { target.onmouseenter = over; target.onmouseleave = away; target.onfocus = over; target.onblur = away; });
-    it.hs.onclick = () => go("#p/" + p.id);
+    it.hs.onclick = () => { if (isTouch() && W.preview !== i) { preview(i); return; } go("#p/" + p.id); };
     it.nd.onclick = () => go("#p/" + p.id);
   });
   hero.onclick = () => { if (W.cam === 0) go("#net"); else if (W.cam === 1) go("#"); };
   wrap.onclick = e => { if (W.cam === 1 && e.target === wrap) go("#"); };
-  new ResizeObserver(() => kick()).observe(net);
+  // Tippen neben einen Hotspot hebt die Vorschau auf (statt gleich weiterzuspringen).
+  net.addEventListener("click", e => {
+    if (isTouch() && W.cam === 0 && W.preview != null && !e.target.closest(".hs")) { e.stopPropagation(); preview(null); }
+  }, true);
+  net.addEventListener("pointerdown", () => { W.demoDone = true; stopDemo(); });
+
+  // Detail am Handy: seitlich wischen blättert zum nächsten bzw. vorigen Piece.
+  let swipeX = null, swipeY = 0;
+  panel.addEventListener("touchstart", e => {
+    const t = e.touches[0]; swipeY = t.clientY;
+    swipeX = e.target.closest(".ps, .pview, audio, video") ? null : t.clientX;
+  }, { passive: true });
+  panel.addEventListener("touchend", e => {
+    if (swipeX == null || W.cam !== 2) return;
+    const t = e.changedTouches[0], dx = t.clientX - swipeX, dy = t.clientY - swipeY; swipeX = null;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) { const q = T.points[W.sel + (dx < 0 ? 1 : -1)]; if (q) go("#p/" + q.id); }
+  }, { passive: true });
+
+  // Dreht sich das Handy, wechseln die Knoten zwischen Reihen- und Spaltenanordnung.
+  W.relayout = () => {
+    if (isMobile() === layoutMobile) return;
+    layoutMobile = isMobile();
+    const c = columnPositions(points, spots);
+    items.forEach((it, i) => { it.nd.style.setProperty("--x0", c[i].x + "%"); it.nd.style.setProperty("--y0", c[i].y + "%"); });
+  };
+  new ResizeObserver(() => { W.relayout(); kick(); }).observe(net);
   return root;
 }
 
@@ -125,9 +168,54 @@ function camera(cam, sel, snap) {
   W.items.forEach((it, i) => { const on = cam === 2 && i === W.sel; it.nd.classList.toggle("sel", on); it.g.classList.toggle("sel", on); });
   [...W.steps.children].forEach(b => b.classList.toggle("on", +b.dataset.c === cam));
   W.cap.style.visibility = cam === 0 ? "visible" : "hidden";
-  crumbs(); camHud(); kick(snap ? 80 : 1500);
+  if (cam !== 0) { W.preview = null; stopDemo(); W.light(-1, false); } else startDemo();
+  crumbs(); camHud(); updateBar(); kick(snap ? 80 : 1500);
   if (snap) requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("snap")));
 }
+/* ----- Handy: Vorschau per Tippen, Leiste unten, kurzes Vorführen der Stränge ----- */
+function preview(i) {
+  if (!W) return;
+  W.demoDone = true; stopDemo();
+  W.preview = i;
+  W.light(i == null ? -1 : i, i != null);
+  updateBar();
+}
+function updateBar() {
+  if (!W) return;
+  const { bBack, bPrev, txt, bNext, bGo } = W.bar;
+  const set = (button, label, onclick) => { button.hidden = !label; if (label) button.textContent = label; button.onclick = onclick || null; button.disabled = false; };
+  const label = p => "<b>" + p.ref + "</b>" + esc(p.name);
+  set(bPrev); set(bNext);
+  if (W.cam === 0 && W.preview != null) {
+    const p = T.points[W.preview];
+    set(bBack, "✕", () => preview(null)); txt.innerHTML = label(p); set(bGo, "Open →", () => go("#p/" + p.id));
+  } else if (W.cam === 0) {
+    set(bBack, "← Index", () => { location.href = "/"; });
+    txt.textContent = T.points.length ? "Tap a dot on the look" : "No pieces yet";
+    set(bGo, T.points.length ? "Pieces →" : null, () => go("#net"));
+  } else if (W.cam === 1) {
+    set(bBack, "← Look", () => go("#")); txt.textContent = "Tap a piece to open it"; set(bGo);
+  } else {
+    const prev = T.points[W.sel - 1], next = T.points[W.sel + 1];
+    set(bBack, "← Pieces", () => go("#net"));
+    set(bPrev, "‹", () => prev && go("#p/" + prev.id)); bPrev.disabled = !prev;
+    set(bNext, "›", () => next && go("#p/" + next.id)); bNext.disabled = !next;
+    txt.innerHTML = W.sel != null ? label(T.points[W.sel]) : ""; set(bGo);
+  }
+}
+// Ohne Hover sieht man das Netz hinter dem Foto nicht: am Handy leuchten die Stränge reihum auf, bis man tippt.
+function startDemo() {
+  stopDemo();
+  if (!W || !isTouch() || W.cam !== 0 || W.demoDone || !W.items.length) return;
+  let k = 0;
+  W.demo = setInterval(() => {
+    if (W.preview != null) return;
+    W.light(k++ % W.items.length, true);
+    setTimeout(() => { if (W.demo && W.preview == null) W.light(-1, false); }, 1300);
+  }, 2300);
+}
+function stopDemo() { if (W && W.demo) { clearInterval(W.demo); W.demo = null; } }
+
 function crumbs() {
   const c = document.getElementById("crumbs"); c.innerHTML = "";
   const add = (text, href, current) => { if (c.children.length) c.append(el("span", "", "/")); const a = el(href ? "a" : "span", current ? "cur" : "", text); if (href) a.href = href; c.append(a); };
@@ -146,8 +234,10 @@ function tick() {
   W.strands.setAttribute("viewBox", "0 0 " + nr.width + " " + nr.height);
   const centre = node => { const r = node.getBoundingClientRect(); return [r.left + r.width / 2 - nr.left, r.top + r.height / 2 - nr.top]; };
   W.items.forEach(it => {
-    const [sx, sy] = centre(it.hs), [ex, ey] = centre(it.th), dx = ex - sx;
-    const d = "M" + sx + "," + sy + " C" + (sx + dx * .5) + "," + sy + " " + (ex - dx * .5) + "," + ey + " " + ex + "," + ey;
+    const [sx, sy] = centre(it.hs), [ex, ey] = centre(it.th), dx = ex - sx, dy = ey - sy;
+    const d = "M" + sx + "," + sy + " C" + (Math.abs(dx) >= Math.abs(dy)
+      ? (sx + dx * .5) + "," + sy + " " + (ex - dx * .5) + "," + ey
+      : sx + "," + (sy + dy * .5) + " " + ex + "," + (ey - dy * .5)) + " " + ex + "," + ey;
     it.base.setAttribute("d", d); it.pulse.setAttribute("d", d);
   });
   W.links.forEach(link => {
