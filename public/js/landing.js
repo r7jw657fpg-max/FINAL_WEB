@@ -1,4 +1,5 @@
-// Landing Page: Logo mit Trace-ID-Suche, darunter ein Raster mit durchgehenden Linien: Looks und Intro-Text in den Feldern.
+// Landing Page: Logo oben mittig, darunter ein Raster mit durchgehenden Linien: Looks und Intro-Text in den Feldern.
+// Kein Suchfeld mehr: die NFC-Chips führen direkt auf die Seite des Stücks (/trace/<look>?point=<piece>).
 // Lupe auf den Looks (Hover am Desktop, Halten am Handy).
 const LENS_ZOOM = 3;
 
@@ -112,6 +113,33 @@ function buildLogo(url, placeholderClass) {
   return text;
 }
 
+/* ===== Kopf-Logo: Weißraum um die Wortmarke abschneiden und das Logo etwas in die Breite ziehen ===== */
+const LOGO_STRETCH = 1.35;
+function trimLogo(box, img) {
+  const fit = () => {
+    try {
+      const w = 400, h = Math.max(1, Math.round(w * img.naturalHeight / img.naturalWidth));
+      const canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true }); ctx.drawImage(img, 0, 0, w, h);
+      const data = ctx.getImageData(0, 0, w, h).data;
+      let x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4, ink = data[i + 3] > 40 && (data[i] + data[i + 1] + data[i + 2]) / 3 < 170;
+        if (ink) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      }
+      if (x1 < 0) return;
+      x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(w - 1, x1 + 2); y1 = Math.min(h - 1, y1 + 2);
+      const bw = (x1 - x0 + 1) / w, bh = (y1 - y0 + 1) / h;
+      box.style.aspectRatio = String((bw * img.naturalWidth * LOGO_STRETCH) / (bh * img.naturalHeight));
+      img.style.width = (100 / bw) + "%"; img.style.left = (-x0 / w / bw * 100) + "%";
+      img.style.height = (100 / bh) + "%"; img.style.top = (-y0 / h / bh * 100) + "%";
+      box.classList.add("trimmed");
+      fitArchive();
+    } catch (e) { /* fremde Quelle oder kein Canvas: Logo bleibt unbeschnitten */ }
+  };
+  if (img.complete && img.naturalWidth) fit(); else img.addEventListener("load", fit, { once: true });
+}
+
 /* ===== Start-Logo: bildschirmfüllend; Hover vergrößert (Lupe ohne sichtbaren Rand), Klick blendet aus ===== */
 
 function setupSplash(logoUrl) {
@@ -158,26 +186,6 @@ function setupSplash(logoUrl) {
   splash.focus({ preventScroll: true });
 }
 
-/* ===== Trace-ID: die GPS-Nummer des Fund- bzw. Übergabeorts führt direkt zum Kleidungsstück ===== */
-
-function setupTraceIdForm() {
-  const form = document.getElementById("idForm");
-  const input = document.getElementById("idInput");
-  const error = document.getElementById("idError");
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    error.hidden = true;
-    if (!input.value.trim()) return;
-    try {
-      const result = await api("/api/lookup?id=" + encodeURIComponent(input.value.trim()));
-      location.href = "/trace/" + encodeURIComponent(result.trace_id) + "?point=" + encodeURIComponent(result.point_id);
-    } catch (err) {
-      error.innerText = err.message;
-      error.hidden = false;
-    }
-  });
-}
-
 /* ===== Raster: Looks auf festen Feldern eines 4er-Rasters (am Handy 2er), dazwischen leere Felder ===== */
 
 function splitTitle(title) {
@@ -185,45 +193,87 @@ function splitTitle(title) {
   return match ? { code: match[1].toUpperCase(), name: match[2].replace(/-/g, " ") } : { code: "", name: title };
 }
 
-// Raster mit durchgehenden Linien: Looks im Schachbrett (je Zeile jedes zweite Feld, versetzt),
-// die freien Felder füllt der Intro-Text Absatz für Absatz, der Rest bleibt leer.
+// Raster mit durchgehenden Linien. Breit: 6 Spalten; der Intro-Text steht als ein Block (2 Spalten × 2 Zeilen)
+// in Spalte 2–3, die Looks füllen die übrigen Felder (8 Looks = 2 Zeilen). Mittel: 4 Spalten, Textblock in Spalte 2–3.
+// Handy: 2 Spalten, die Absätze stehen als ganze Zeile zwischen je 2 Look-Zeilen.
 let ARCHIVE = { looks: [], paragraphs: [] };
+const colsNow = () => matchMedia("(max-width: 720px)").matches ? 2 : matchMedia("(max-width: 1040px)").matches ? 4 : 6;
+
+function paragraphEl(p) {
+  const wrap = document.createElement("div"); wrap.className = "para";
+  const label = document.createElement("div"); label.className = "cell-label"; label.textContent = "/" + String(p + 1).padStart(2, "0") + (p === 0 ? " About" : "");
+  const text = document.createElement("p"); text.textContent = ARCHIVE.paragraphs[p];
+  wrap.append(label, text);
+  return wrap;
+}
+function cellAt(row, col, cls) {
+  const box = document.createElement("div");
+  box.className = "cell" + (cls ? " " + cls : "");
+  box.style.gridRow = String(row + 1); box.style.gridColumn = String(col + 1);
+  return box;
+}
+
 function renderArchive() {
-  const grid = document.getElementById("looks"), cols = matchMedia("(max-width: 720px)").matches ? 2 : 4, perRow = cols / 2;
-  const looks = ARCHIVE.looks, paragraphs = ARCHIVE.paragraphs, taken = new Map();
-  looks.forEach((card, k) => {
-    const r = Math.floor(k / perRow), col = 2 * (k % perRow) + (r % 2);
-    taken.set(r * cols + col, card);
-  });
-  let cell = 0, p = 0;
-  const minRows = cols === 4 ? 3 : 4;
+  const grid = document.getElementById("looks"), cols = colsNow(), looks = ARCHIVE.looks, nPar = ARCHIVE.paragraphs.length;
   const cells = [];
-  while (p < paragraphs.length || cell < Math.max(...taken.keys(), -1) + 1 || cell < minRows * cols || cell % cols) {
-    const box = document.createElement("div");
-    box.className = "cell";
-    box.style.gridColumn = (cell % cols) + 1; box.style.gridRow = Math.floor(cell / cols) + 1;
-    if (taken.has(cell)) { box.classList.add("cell-look"); box.append(taken.get(cell)); }
-    else if (p < paragraphs.length) {
-      box.classList.add("cell-text");
-      const label = document.createElement("div"); label.className = "cell-label"; label.textContent = "/" + String(p + 1).padStart(2, "0") + (p === 0 ? " About" : "");
-      const text = document.createElement("p"); text.textContent = paragraphs[p++];
-      box.append(label, text);
+  let rows = 0;
+  if (cols === 2) {
+    let li = 0, pi = 0, row = 0;
+    while (li < looks.length || pi < nPar) {
+      if (pi < nPar) { const t = cellAt(row++, 0, "cell-text"); t.style.gridColumn = "1 / -1"; t.append(paragraphEl(pi++)); cells.push(t); }
+      for (let k = 0; k < 4 && li < looks.length; k++) {
+        const box = cellAt(row, k % 2, "cell-look"); box.append(looks[li++]); cells.push(box);
+        if (k % 2 === 1 || li === looks.length) { if (k % 2 === 0) cells.push(cellAt(row, 1)); row++; }
+      }
     }
-    cells.push(box); cell++;
+    rows = row;
+  } else {
+    // Textblock: Spalte 2–3, Zeile 1–2; alle anderen Felder zeilenweise mit Looks, Rest leer.
+    const hasText = nPar > 0, inBlock = (r, c) => hasText && r < 2 && (c === 1 || c === 2);
+    if (hasText) {
+      const block = cellAt(0, 1, "cell-text");
+      block.style.gridColumn = "2 / span 2"; block.style.gridRow = "1 / span 2";
+      for (let p = 0; p < nPar; p++) block.append(paragraphEl(p));
+      cells.push(block);
+    }
+    let li = 0;
+    for (let r = 0; li < looks.length || r < 2; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (inBlock(r, c)) continue;
+        const box = cellAt(r, c, li < looks.length ? "cell-look" : "");
+        if (li < looks.length) box.append(looks[li++]);
+        cells.push(box);
+      }
+      rows = r + 1;
+    }
   }
+  grid.dataset.rows = rows;
   grid.style.gridTemplateColumns = "repeat(" + cols + ", minmax(0, 1fr))";
   grid.replaceChildren(...cells);
+  fitArchive();
+}
+
+// Am Desktop passen die ersten zwei Zeilen in den Bildschirm: die Bildbreite richtet sich nach der Höhe, die übrig bleibt.
+function fitArchive() {
+  const grid = document.getElementById("looks"), rows = Math.min(2, Number(grid.dataset.rows) || 0);
+  if (!rows || colsNow() === 2) { grid.style.removeProperty("--fw"); return; }
+  const cols = colsNow(), pad = 16, cap = 30;
+  const top = grid.getBoundingClientRect().top + scrollY, avail = innerHeight - top - 28;
+  const cellW = grid.clientWidth / cols;
+  const fromH = avail / rows - cap - 2 * pad - 2, fromW = (cellW - 2 * pad) * 4 / 3;
+  const fh = Math.max(150, Math.min(fromH, fromW));
+  grid.style.setProperty("--fw", Math.floor(fh * 3 / 4) + "px");
 }
 
 async function initLanding() {
   setupThemeToggle(document.getElementById("themeBtn"));
-  setupTraceIdForm();
   const [settings, traces] = await Promise.all([api("/api/settings"), api("/api/traces")]);
 
   setupSplash(settings.logo_url);
   const logo = document.getElementById("logo");
   const headerLogo = buildLogo(settings.logo_url, "logo-placeholder");
   logo.appendChild(headerLogo);
+  if (headerLogo.tagName === "IMG") trimLogo(logo, headerLogo);
 
   if (settings.background_url) {
     const bg = document.getElementById("bg");
@@ -239,6 +289,8 @@ async function initLanding() {
   document.getElementById("lookCount").textContent = "/" + String(traces.length).padStart(2, "0") + " looks";
   renderArchive();
   matchMedia("(max-width: 720px)").addEventListener("change", renderArchive);
+  matchMedia("(max-width: 1040px)").addEventListener("change", renderArchive);
+  addEventListener("resize", fitArchive);
 }
 
 initLanding().catch(error => {
