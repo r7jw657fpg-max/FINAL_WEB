@@ -1,4 +1,4 @@
-// Landing Page: Logo mit Transit-ID-Suche, darunter ein Raster mit durchgehenden Linien: Looks und Intro-Text in den Feldern.
+// Landing Page: Logo mit Trace-ID-Suche, darunter ein Raster mit durchgehenden Linien: Looks und Intro-Text in den Feldern.
 // Lupe auf den Looks (Hover am Desktop, Halten am Handy).
 const LENS_ZOOM = 3;
 
@@ -158,7 +158,7 @@ function setupSplash(logoUrl) {
   splash.focus({ preventScroll: true });
 }
 
-/* ===== Transit ID: die GPS-Nummer des Fund- bzw. Übergabeorts führt direkt zum Kleidungsstück ===== */
+/* ===== Trace-ID: die GPS-Nummer des Fund- bzw. Übergabeorts führt direkt zum Kleidungsstück ===== */
 
 function setupTraceIdForm() {
   const form = document.getElementById("idForm");

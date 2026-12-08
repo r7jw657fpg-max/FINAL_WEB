@@ -69,9 +69,9 @@ function fillPanel(p) {
   side.append(el("h2", "", esc(p.name)));
   top.append(mediaBlock, side);
 
-  // Datenblatt: Typ, Transit ID, Original-Etikett, Verlinkungen
+  // Datenblatt: Typ, Trace-ID, Original-Etikett, Verlinkungen
   const labels = p.media.filter(m => m.kind === "label");
-  const rows = [["Type", TYPE[p.category]], ["Transit ID", coord(p)]];
+  const rows = [["Type", TYPE[p.category]], ["Trace-ID", coord(p)]];
   if (!labels.length) rows.push(["Original label", TBD]);
   const spec = el("div", "", '<div class="sec"><b>01</b> Specification</div><div class="kv">' + rows.map(r => '<div class="k">' + r[0] + "</div><div>" + r[1] + "</div>").join("") + "</div>");
   spec.dataset.s = "spec"; side.append(spec);

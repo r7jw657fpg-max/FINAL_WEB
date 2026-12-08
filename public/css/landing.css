@@ -1,4 +1,4 @@
-/* Landing Page: Start-Logo, Logo, Look-Raster, darunter Transit-ID-Eingabe und Projekttext. */
+/* Landing Page: Start-Logo, Logo, Look-Raster, darunter Trace-ID-Eingabe und Projekttext. */
 #bg {
   position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--bg) center / cover no-repeat;
 }
@@ -42,7 +42,7 @@ html.no-splash #splash { display: none; }
   line-height: 1.35; padding-left: .28em;
 }
 
-/* ===== Kopf: großes Logo, daneben die Transit-ID-Suche ===== */
+/* ===== Kopf: großes Logo, daneben die Trace-ID-Suche ===== */
 .site-header {
   max-width: 1500px; margin: 0 auto; display: flex; align-items: flex-end; gap: 48px; flex-wrap: wrap;
   padding: max(34px, env(safe-area-inset-top)) max(90px, env(safe-area-inset-right)) 34px max(40px, env(safe-area-inset-left));

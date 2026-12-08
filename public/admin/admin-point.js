@@ -196,7 +196,7 @@ function showPoint(pointId) {
       field("Type", category),
       field("Title", title),
       field("Text", text),
-      h("div", { class: "coords" }, "Transit ID (GPS number of the place where the piece was found or handed over): " + traceIdOf(point) + " — drag the marker on the map to move it; the ID changes with it.")),
+      h("div", { class: "coords" }, "Trace-ID (GPS number of the place where the piece was found or handed over): " + traceIdOf(point) + " — drag the marker on the map to move it; the ID changes with it.")),
     specs,
     h("section", { class: "section" },
       h("div", { class: "section-title" }, h("span", { class: "label" }, "Media (images, video, 3D .glb, audio)")),

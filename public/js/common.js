@@ -80,7 +80,7 @@ function autoSpots(points) {
   return out;
 }
 
-// Die Transit ID eines Kleidungsstücks ist die GPS-Nummer seines Fund- bzw. Übergabeorts.
+// Die Trace-ID eines Kleidungsstücks ist die GPS-Nummer seines Fund- bzw. Übergabeorts.
 function traceIdOf(point) {
   return Number(point.lat).toFixed(5) + ", " + Number(point.lng).toFixed(5);
 }
