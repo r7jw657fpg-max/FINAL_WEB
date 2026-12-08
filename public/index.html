@@ -34,25 +34,22 @@
 
 <header class="site-header">
   <a href="/" id="logo" aria-label="Home"></a>
+  <div class="find">
+    <div class="find-label">Find your piece</div>
+    <form id="idForm" class="id-form" autocomplete="off">
+      <input id="idInput" type="text" inputmode="decimal" placeholder="Enter the Transit ID" aria-label="Transit ID">
+      <button class="btn" type="submit">Find</button>
+    </form>
+    <p id="idError" class="id-error" hidden></p>
+  </div>
 </header>
 
 <main class="archive">
-  <div class="corner tl">TRACES / TRANSIT<br>Archive of looks</div>
-  <div class="corner tr" id="lookCount"></div>
-  <div class="guides" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <div id="looks" class="looks"></div>
+  <div class="archive-head"><span>TRACES / TRANSIT — Archive of looks</span><span id="lookCount"></span></div>
+  <div id="looks" class="grid"></div>
   <p class="touch-hint">Hold a look to magnify · tap to open</p>
   <p id="empty" class="empty" hidden>No looks yet.</p>
 </main>
-
-<section class="about">
-  <form id="idForm" class="id-form" autocomplete="off">
-    <input id="idInput" type="text" inputmode="decimal" placeholder="Enter the Transit ID of your piece" aria-label="Transit ID">
-    <button class="btn" type="submit">Find</button>
-  </form>
-  <p id="idError" class="id-error" hidden></p>
-  <p id="intro"></p>
-</section>
 
 <script src="/js/common.js"></script>
 <script src="/js/landing.js"></script>

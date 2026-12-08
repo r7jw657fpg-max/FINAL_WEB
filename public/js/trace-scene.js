@@ -44,7 +44,7 @@ function buildScene() {
   // Kopf: Look-Titel, Ebenen-Schalter, Wechsel zu anderen Looks
   const head = el("div", "lh"), title = el("div", "", '<div class="code">' + esc(T.code) + (T.n ? " / " + pad(T.n) : "") + "</div><h1>" + esc(T.name) + "</h1>");
   const right = el("div", "right"), steps = el("div", "steps");
-  [["1 Look", "#"], ["2 Pieces", "#net"], ["3 Detail", null]].forEach((s, i) => {
+  [["1 Look", "#look"], ["2 Pieces", "#"], ["3 Detail", null]].forEach((s, i) => {
     const b = el("button", "", s[0]); b.dataset.c = i;
     b.onclick = () => go(s[1] || "#p/" + points[W.sel != null ? W.sel : 0].id);
     if (i === 2 && !n) b.disabled = true;
@@ -92,7 +92,7 @@ function buildScene() {
   world.append(wrap, layer);
   const rows = el("div", "xrows");
   const lookRow = el("button", "xrow look", '<span class="xl">Look ' + pad(T.n || 1) + " — " + esc(T.name) + '</span><span class="xr">/' + n + " pieces</span>");
-  lookRow.style.top = stack.y.look + "%"; lookRow.onclick = () => go("#");
+  lookRow.style.top = stack.y.look + "%"; lookRow.onclick = () => go("#look");
   rows.append(lookRow, ...items.map(it => it.row));
   const panel = el("aside", "panel");
   const cap = el("div", "cap l", n ? "Hover a hotspot — the strands light up" : "No pieces yet");
@@ -122,8 +122,8 @@ function buildScene() {
     it.hs.onclick = () => { if (isTouch() && W.preview !== i) { preview(i); return; } go("#p/" + p.id); };
     it.nd.onclick = () => go("#p/" + p.id);
   });
-  hero.onclick = () => { if (W.cam === 0) go("#net"); else if (W.cam === 1) go("#"); };
-  wrap.onclick = e => { if (W.cam === 1 && e.target === wrap) go("#"); };
+  hero.onclick = () => { if (W.cam === 0) go("#"); else if (W.cam === 1) go("#look"); };
+  wrap.onclick = e => { if (W.cam === 1 && e.target === wrap) go("#look"); };
   // Tippen neben einen Hotspot hebt die Vorschau auf (statt gleich weiterzuspringen).
   net.addEventListener("click", e => {
     if (isTouch() && W.cam === 0 && W.preview != null && !e.target.closest(".hs")) { e.stopPropagation(); preview(null); }
@@ -208,14 +208,14 @@ function updateBar() {
     const p = T.points[W.preview];
     set(bBack, "✕", () => preview(null)); txt.innerHTML = label(p); set(bGo, "Open →", () => go("#p/" + p.id));
   } else if (W.cam === 0) {
-    set(bBack, "← Index", () => { location.href = "/"; });
+    set(bBack, "← Pieces", () => go("#"));
     txt.textContent = T.points.length ? "Tap a dot on the look" : "No pieces yet";
-    set(bGo, T.points.length ? "Pieces →" : null, () => go("#net"));
+    set(bGo);
   } else if (W.cam === 1) {
-    set(bBack, "← Look", () => go("#")); txt.textContent = "Tap a piece to open it"; set(bGo);
+    set(bBack, "← Index", () => { location.href = "/"; }); txt.textContent = T.points.length ? "Tap a piece to open it" : "No pieces yet"; set(bGo, "Look", () => go("#look"));
   } else {
     const prev = T.points[W.sel - 1], next = T.points[W.sel + 1];
-    set(bBack, "← Pieces", () => go("#net"));
+    set(bBack, "← Pieces", () => go("#"));
     set(bPrev, "‹", () => prev && go("#p/" + prev.id)); bPrev.disabled = !prev;
     set(bNext, "›", () => next && go("#p/" + next.id)); bNext.disabled = !next;
     txt.innerHTML = W.sel != null ? label(T.points[W.sel]) : ""; set(bGo);
@@ -238,8 +238,8 @@ function crumbs() {
   const c = document.getElementById("crumbs"); c.innerHTML = "";
   const add = (text, href, current) => { if (c.children.length) c.append(el("span", "", "/")); const a = el(href ? "a" : "span", current ? "cur" : "", text); if (href) a.href = href; c.append(a); };
   add("Index", "/");
-  add(T.n ? "L" + pad(T.n) : T.code, "#", W.cam === 0);
-  if (W.cam >= 1) add("Pieces", "#net", W.cam === 1);
+  add(T.n ? "L" + pad(T.n) : T.code, "#", W.cam === 1);
+  if (W.cam === 0) add("Look", null, true);
   if (W.cam === 2 && W.sel != null) add(esc(T.points[W.sel].name), null, true);
 }
 

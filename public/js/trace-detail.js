@@ -39,7 +39,7 @@ function fillPanel(p) {
   // Navigation
   const nav = el("div", "pback blk"), prev = T.points[p.idx - 1], next = T.points[p.idx + 1];
   const button = (text, onclick, off) => { const b = el("button", "btn", text); if (off) b.disabled = true; b.onclick = onclick; return b; };
-  nav.append(button("← Network", () => go("#net")), button("‹", () => go("#p/" + prev.id), !prev), button("›", () => go("#p/" + next.id), !next));
+  nav.append(button("← Pieces", () => go("#")), button("‹", () => go("#p/" + prev.id), !prev), button("›", () => go("#p/" + next.id), !next));
   panel.append(nav);
 
   // Medien (Etiketten-Scans und Audio erscheinen weiter unten)

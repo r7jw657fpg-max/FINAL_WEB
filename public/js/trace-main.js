@@ -1,5 +1,6 @@
 // Look-Seite: lädt den Look, ergänzt die Punkte, baut die Szene und steuert Routing und Tastatur.
-// Adressen: /trace/<id>  (Ebene 1)  ·  #net  (Ebene 2)  ·  #p/<pointId>  (Ebene 3).  ?point=<id> springt direkt zum Piece.
+// Adressen: /trace/<id> (Pieces als Explosionszeichnung, Start)  ·  #look (Look-Foto mit Hotspots, optional)  ·  #p/<pointId> (Detail).
+// ?point=<id> springt direkt zum Piece; das alte #net führt weiter auf die Pieces.
 const T = { trace: null, points: [], links: [], looks: [], origin: null, code: "", name: "", n: 0, spots: {} };
 
 function haversineKm(a, b) {
@@ -50,7 +51,7 @@ function parseHash() {
     const idx = T.points.findIndex(p => p.id === decodeURIComponent(h.slice(3)));
     return idx >= 0 ? { cam: 2, sel: idx } : { cam: 1 };
   }
-  return h === "#net" ? { cam: 1 } : { cam: 0 };
+  return h === "#look" ? { cam: 0 } : { cam: 1 };
 }
 function route() {
   if (!W) return;
@@ -69,8 +70,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
     if (document.getElementById("lightbox").classList.contains("active")) closeLightbox();
     else if (document.getElementById("map").classList.contains("on")) closeMap();
-    else if (W.cam === 2) go("#net");
-    else if (W.cam === 1) go("#");
+    else if (W.cam === 2 || W.cam === 0) go("#");
     else location.href = "/";
     return;
   }
@@ -78,7 +78,7 @@ document.addEventListener("keydown", e => {
     const target = T.points[W.sel + (e.key === "ArrowRight" ? 1 : -1)];
     if (target) go("#p/" + target.id);
   }
-  if (e.key === "Enter" && W.cam === 0 && T.points.length) go("#net");
+  if (e.key === "Enter" && W.cam === 0) go("#");
 });
 addEventListener("hashchange", route);
 addEventListener("resize", () => kick(300));

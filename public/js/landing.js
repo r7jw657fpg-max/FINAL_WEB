@@ -1,4 +1,5 @@
-// Landing Page: Header, Looks im asymmetrischen Raster mit bewusst leeren Feldern, Lupe (Hover am Desktop, Halten am Handy).
+// Landing Page: Logo mit Transit-ID-Suche, darunter ein Raster mit durchgehenden Linien: Looks und Intro-Text in den Feldern.
+// Lupe auf den Looks (Hover am Desktop, Halten am Handy).
 const LENS_ZOOM = 3;
 
 function applyLens(frame, img, lens, clientX, clientY, isTouch) {
@@ -184,18 +185,34 @@ function splitTitle(title) {
   return match ? { code: match[1].toUpperCase(), name: match[2].replace(/-/g, " ") } : { code: "", name: title };
 }
 
-// Belegte Felder pro Block (Zeilen × Spalten); die Lücken sind Absicht.
-const GRID_PATTERNS = {
-  4: { rows: 3, cells: [0, 2, 4, 5, 7, 10, 11] },
-  2: { rows: 3, cells: [0, 3, 4] },
-};
-function placeLooks() {
-  const cols = matchMedia("(max-width: 720px)").matches ? 2 : 4, pattern = GRID_PATTERNS[cols];
-  [...document.getElementById("looks").children].forEach((card, k) => {
-    const cell = pattern.cells[k % pattern.cells.length] + Math.floor(k / pattern.cells.length) * pattern.rows * cols;
-    card.style.gridColumn = (cell % cols) + 1;
-    card.style.gridRow = Math.floor(cell / cols) + 1;
+// Raster mit durchgehenden Linien: Looks im Schachbrett (je Zeile jedes zweite Feld, versetzt),
+// die freien Felder füllt der Intro-Text Absatz für Absatz, der Rest bleibt leer.
+let ARCHIVE = { looks: [], paragraphs: [] };
+function renderArchive() {
+  const grid = document.getElementById("looks"), cols = matchMedia("(max-width: 720px)").matches ? 2 : 4, perRow = cols / 2;
+  const looks = ARCHIVE.looks, paragraphs = ARCHIVE.paragraphs, taken = new Map();
+  looks.forEach((card, k) => {
+    const r = Math.floor(k / perRow), col = 2 * (k % perRow) + (r % 2);
+    taken.set(r * cols + col, card);
   });
+  let cell = 0, p = 0;
+  const minRows = cols === 4 ? 3 : 4;
+  const cells = [];
+  while (p < paragraphs.length || cell < Math.max(...taken.keys(), -1) + 1 || cell < minRows * cols || cell % cols) {
+    const box = document.createElement("div");
+    box.className = "cell";
+    box.style.gridColumn = (cell % cols) + 1; box.style.gridRow = Math.floor(cell / cols) + 1;
+    if (taken.has(cell)) { box.classList.add("cell-look"); box.append(taken.get(cell)); }
+    else if (p < paragraphs.length) {
+      box.classList.add("cell-text");
+      const label = document.createElement("div"); label.className = "cell-label"; label.textContent = "/" + String(p + 1).padStart(2, "0") + (p === 0 ? " About" : "");
+      const text = document.createElement("p"); text.textContent = paragraphs[p++];
+      box.append(label, text);
+    }
+    cells.push(box); cell++;
+  }
+  grid.style.gridTemplateColumns = "repeat(" + cols + ", minmax(0, 1fr))";
+  grid.replaceChildren(...cells);
 }
 
 async function initLanding() {
@@ -207,7 +224,6 @@ async function initLanding() {
   const logo = document.getElementById("logo");
   const headerLogo = buildLogo(settings.logo_url, "logo-placeholder");
   logo.appendChild(headerLogo);
-  document.getElementById("intro").innerText = settings.intro || "";
 
   if (settings.background_url) {
     const bg = document.getElementById("bg");
@@ -215,12 +231,14 @@ async function initLanding() {
     bg.classList.add("has-image");
   }
 
-  const looks = document.getElementById("looks");
-  traces.forEach(trace => looks.appendChild(buildLook(trace)));
+  ARCHIVE = {
+    looks: traces.map(buildLook),
+    paragraphs: (settings.intro || "").split(/\n\s*\n|\n/).map(t => t.trim()).filter(Boolean),
+  };
   document.getElementById("empty").hidden = traces.length > 0;
   document.getElementById("lookCount").textContent = "/" + String(traces.length).padStart(2, "0") + " looks";
-  placeLooks();
-  matchMedia("(max-width: 720px)").addEventListener("change", placeLooks);
+  renderArchive();
+  matchMedia("(max-width: 720px)").addEventListener("change", renderArchive);
 }
 
 initLanding().catch(error => {
