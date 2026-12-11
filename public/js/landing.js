@@ -87,6 +87,7 @@ function setupSplash(mark, headerLogo) {
     if (splash.classList.contains("leaving")) return;
     hide();
     splash.classList.add("leaving");
+    document.documentElement.classList.remove("intro"); // Linien zeichnen sich, Texte blenden ein
     if (mark) {
       const from = big.getBoundingClientRect(), to = headerLogo.getBoundingClientRect();
       big.style.transform = "translate(" + (to.left - from.left) + "px, " + (to.top - from.top) + "px) scale(" + (to.width / from.width) + ")";
@@ -132,6 +133,7 @@ function buildLook(trace, index) {
   const link = document.createElement("a");
   link.className = "look";
   link.href = "/trace/" + encodeURIComponent(trace.id);
+  link.style.setProperty("--i", index); // Reihenfolge beim Einblenden
   const parts = splitTitle(trace.title);
   link.setAttribute("aria-label", (parts.code ? parts.code + " " : "") + parts.name);
 
@@ -204,5 +206,5 @@ async function initLanding() {
 initLanding().catch(error => {
   console.error(error);
   document.getElementById("splash").remove();
-  document.documentElement.classList.remove("splash-open");
+  document.documentElement.classList.remove("splash-open", "intro");
 });

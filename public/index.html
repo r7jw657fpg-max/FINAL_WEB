@@ -20,6 +20,8 @@
       document.documentElement.classList.add("no-splash");
     }
   } catch (e) {}
+  // Beim Start-Logo sind zunächst nur die Looks zu sehen; Linien und Beschriftung kommen mit dem ersten Klick.
+  if (!document.documentElement.classList.contains("no-splash")) document.documentElement.classList.add("intro");
 </script>
 </head>
 <body>
@@ -27,9 +29,9 @@
 <button class="theme-toggle" id="themeBtn" aria-label="Switch theme">◐</button>
 
 <div id="splash" role="button" tabindex="0" aria-label="Enter">
+  <div id="splashVeil"></div>
   <div id="splashBase" class="splash-layer"></div>
   <div id="splashLens" class="splash-lens"><div id="splashZoom" class="splash-layer"></div></div>
-  <div class="splash-hint">Touch to magnify · tap to enter</div>
 </div>
 
 <header class="site-header">
@@ -40,7 +42,7 @@
 
 <main class="archive">
   <div class="archive-head"><span>Archive of looks</span><span id="lookCount"></span></div>
-  <div id="looks" class="lineup"></div>
+  <div class="frame"><div id="looks" class="lineup"></div></div>
   <p id="empty" class="empty" hidden>No looks yet.</p>
 </main>
 
