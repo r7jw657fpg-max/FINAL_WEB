@@ -99,11 +99,11 @@ async function initTrace() {
 
   document.getElementById("stage").replaceChildren(buildScene());
   document.getElementById("message").hidden = true;
-  // Pieces ohne Foto (oft nur 3D-Scan): das erste unbearbeitete Werkstatt-Foto dient als Vorschau im Netzwerk.
+  // Pieces ohne Foto (oft nur 3D-Scan): das erste Werkstatt-Foto dient als Vorschau im Netzwerk.
   T.points.forEach((p, i) => {
     if (p.img || !p.workshop_count) return;
     loadWorkshop(p).then(entries => {
-      const entry = entries.find(e => e.kind === "raw") || entries[0];
+      const entry = entries[0];
       if (!entry || p.img) return;
       p.img = entry.image_url;
       W.items[i].th.replaceChildren(thumbEl(p));

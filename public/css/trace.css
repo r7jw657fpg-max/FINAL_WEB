@@ -110,6 +110,12 @@ body.trace-page button { cursor: pointer; }
 [data-cam="2"] .hero-wrap { opacity: .6; filter: blur(1px); }
 [data-cam="1"] .hs, [data-cam="2"] .hs { pointer-events: none; }
 [data-cam="1"] .net.lit .hero-wrap { opacity: .75; }
+/* Look: feste Trefferfläche in Schichtform; beim Hover richtet er sich auf wie die Pieces */
+.lkhit { display: none; position: absolute; left: var(--x1); top: var(--y1); width: var(--lw, 160px); aspect-ratio: 3 / 4; padding: 0; border: 0; background: none; transform: translate(-50%, -50%) rotateX(60deg) rotateZ(-45deg); }
+[data-cam="1"] .lkhit { display: block; z-index: 20; pointer-events: auto; cursor: pointer; }
+[data-cam="1"] .hero-wrap { pointer-events: none; }
+[data-cam="1"] .hero-wrap.quick { transition: transform .45s var(--ease), opacity .45s; }
+[data-cam="1"] .net.lit .hero-wrap.on { opacity: 1; z-index: 30; pointer-events: auto; transform: translate(var(--hx, 0px), calc(var(--hy, 0px) + var(--lpy, 0px))) scale(calc(var(--hsc, .3) * var(--lps, 1.2))) rotateX(0deg) rotateZ(0deg); }
 [data-cam="1"] .strands .base { opacity: .9; stroke-dasharray: 3 4; } [data-cam="2"] .strands .base { opacity: .3; stroke-dasharray: 3 4; } [data-cam="2"] .strands g.sel .base { opacity: .95; stroke: var(--ink); }
 [data-cam="1"] .strands .lnk { opacity: .8; }
 [data-cam="2"] .world { transform: translateX(-21%) scale(.66); }
@@ -160,11 +166,14 @@ body.trace-page button { cursor: pointer; }
 .kv > * { padding: 6px 0; border-bottom: 1px solid var(--line); } .kv .k { color: var(--mute); }
 .tbd { display: inline-block; border: 1px dashed var(--mute); color: var(--mute); padding: 0 6px; font-size: 9.5px; letter-spacing: .14em; }
 .story { font-size: 15px; line-height: 1.7; white-space: pre-wrap; margin: 0 0 10px; } .story.cm { color: var(--mute); font-size: 14px; }
-/* Werkstatt-Prozess: große Bilder im Raster */
-.pg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 6px; }
-.pg button, .lbls button { background: none; border: 0; padding: 0; text-align: left; cursor: zoom-in; }
-.pg img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; border: 1px solid var(--line2); background: var(--soft); }
-.pg span, .lbls span { display: block; margin-top: 5px; font: 10px/1.4 var(--mono); color: var(--mute); text-transform: uppercase; }
+/* Werkstatt: nummerierte Bildfolge, Bild links, Kommentar rechts */
+.wsl { list-style: none; margin: 0; padding: 0; }
+.wsl li { display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); gap: 26px; align-items: start; padding: 14px 0; border-top: 1px solid var(--line); }
+.wsl button, .lbls button { background: none; border: 0; padding: 0; text-align: left; cursor: zoom-in; }
+.wsl img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; border: 1px solid var(--line2); background: var(--soft); }
+.wsl .n { font: 10px var(--mono); letter-spacing: .14em; color: var(--mute); }
+.wsl p { margin: 8px 0 0; font-size: 14px; line-height: 1.65; white-space: pre-wrap; }
+.lbls span { display: block; margin-top: 5px; font: 10px/1.4 var(--mono); color: var(--mute); text-transform: uppercase; }
 /* Etiketten-Scans im Datenblatt */
 .lbls { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-bottom: 6px; }
 .lbls img { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; border: 1px solid var(--line2); background: var(--soft); }
@@ -221,5 +230,6 @@ body.trace-page button { cursor: pointer; }
   .panel h2 { font-size: 19px; }
   .rel { grid-template-columns: 40px 1fr; padding: 8px; gap: 8px; } .rel .nm { font-size: 12px; } .rel p { font-size: 12px; }
   .lbls { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+  .wsl li { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition-duration: .01s !important; } }

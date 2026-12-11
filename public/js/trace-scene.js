@@ -91,6 +91,10 @@ function buildScene() {
   });
   const links = T.links.map(link => { const path = svgEl("path"); path.setAttribute("class", "lnk"); strands.append(path); return { a: link.a.idx, b: link.b.idx, path }; });
 
+  const lookHit = el("button", "lkhit"); lookHit.setAttribute("aria-label", "Look");
+  lookHit.style.setProperty("--x1", stack.x + "%"); lookHit.style.setProperty("--y1", stack.y.look + "%");
+  layer.append(lookHit);
+
   world.append(wrap, layer);
   const rows = el("div", "xrows");
   const lookRow = el("button", "xrow look", '<span class="xl">Look ' + pad(T.n || 1) + " — " + esc(T.name) + '</span><span class="xr">/' + n + " pieces</span>");
@@ -110,9 +114,16 @@ function buildScene() {
     bar: { bBack, bPrev, txt, bNext, bGo }, preview: null, demo: null, demoDone: false };
 
   // Hover und Klick: Strang leuchtet, Foto-Hotspot und Knoten gehören zusammen.
+  let settle = 0;
   const light = (i, on) => {
     items.forEach((it, k) => { const lit = on && k === i; it.g.classList.toggle("on", lit); it.hs.classList.toggle("on", lit); it.nd.classList.toggle("on", lit); it.row.classList.toggle("on", lit); });
-    strands.classList.toggle("dimmed", on); net.classList.toggle("lit", on); kick();
+    // "look" hebt den Look an; während des Hovers (und kurz danach) bewegt er sich so schnell wie die Pieces.
+    const look = on && i === "look";
+    if (look || wrap.classList.contains("on")) {
+      clearTimeout(settle); wrap.classList.add("quick"); wrap.classList.toggle("on", look);
+      if (!look) settle = setTimeout(() => wrap.classList.remove("quick"), 500);
+    }
+    strands.classList.toggle("dimmed", on && i !== "look"); net.classList.toggle("lit", on); kick();
   };
   W.light = light;
   let leaving = 0;
@@ -120,13 +131,49 @@ function buildScene() {
     const p = it.p;
     const over = () => { if (isTouch()) return; clearTimeout(leaving); light(i, true); hud("<b>" + p.ref + "</b> &nbsp; " + esc(p.name) + (p.km != null ? " &nbsp; " + p.km.toFixed(1) + " km from origin" : " &nbsp; origin")); };
     const away = () => { if (isTouch()) return; clearTimeout(leaving); leaving = setTimeout(() => { light(i, false); camHud(); }, 180); };
-    [it.hs, it.nd, it.row].forEach(target => { target.onmouseenter = over; target.onmouseleave = away; target.onfocus = over; target.onblur = away; });
+    [it.hs, it.nd, it.row].forEach(target => { target.onmouseenter = () => { if (W.cam !== 1) over(); }; target.onmouseleave = () => { if (W.cam !== 1) away(); }; target.onfocus = over; target.onblur = away; });
     it.row.onclick = () => go("#p/" + p.id);
     it.hs.onclick = () => { if (isTouch() && W.preview !== i) { preview(i); return; } go("#p/" + p.id); };
     it.nd.onclick = () => go("#p/" + p.id);
   });
+  const lookOver = () => { if (isTouch() || W.cam !== 1) return; clearTimeout(leaving); light("look", true); };
+  const lookAway = () => { if (isTouch() || W.cam !== 1) return; clearTimeout(leaving); leaving = setTimeout(() => light("look", false), 180); };
+  [hero, lookRow].forEach(target => { target.onfocus = lookOver; target.onblur = lookAway; });
+  lookHit.onclick = () => go("#look");
   hero.onclick = () => { if (W.cam === 0) go("#"); else if (W.cam === 1) go("#look"); };
   wrap.onclick = e => { if (W.cam === 1 && e.target === wrap) go("#look"); };
+  // Im Stapel entscheidet die Höhe der Maus, welche Schicht angehoben ist – unabhängig davon, wie groß die
+  // aufgerichtete Karte ist. So wird beim Durchfahren nie eine Schicht übersprungen und nichts flackert.
+  let current = null;
+  const setHover = key => {
+    if (key === current) return;
+    current = key; clearTimeout(leaving); net.style.cursor = key == null ? "" : "pointer";
+    if (key == null) { leaving = setTimeout(() => { light(-1, false); camHud(); }, 150); return; }
+    light(key, true);
+    if (key !== "look") hud("<b>" + items[key].p.ref + "</b> &nbsp; " + esc(items[key].p.name));
+  };
+  const keyAt = e => {
+    const row = e.target.closest(".xrow span");
+    if (row) { const k = items.findIndex(it => it.row === row.parentElement); return k >= 0 ? k : "look"; }
+    const r = net.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const half = parseFloat(net.style.getPropertyValue("--w1")) * 1.05 || 150;
+    if (Math.abs(x - stack.x / 100 * r.width) > half) return null;
+    const gap = (stack.step || 50) / 100 * r.height, at = k => stack.y[k] / 100 * r.height;
+    if (current != null && Math.abs(y - at(current)) <= gap * .65) return current; // etwas Trägheit an den Grenzen
+    let best = null, dist = gap * .75;
+    stack.layers.forEach(k => { const d = Math.abs(y - at(k)); if (d <= dist) { dist = d; best = k; } });
+    return best;
+  };
+  net.addEventListener("mousemove", e => { if (!isTouch() && W.cam === 1) setHover(keyAt(e)); });
+  net.addEventListener("mouseleave", () => setHover(null));
+  // Ein Klick öffnet immer das, was gerade angehoben ist.
+  net.addEventListener("click", e => {
+    if (isTouch() || W.cam !== 1 || current == null || !e.detail) return;
+    e.stopPropagation();
+    go(current === "look" ? "#look" : "#p/" + items[current].p.id);
+  }, true);
+  W.resetHover = () => { current = null; net.style.cursor = ""; clearTimeout(leaving); };
+
   // Tippen neben einen Hotspot hebt die Vorschau auf (statt gleich weiterzuspringen).
   net.addEventListener("click", e => {
     if (isTouch() && W.cam === 0 && W.preview != null && !e.target.closest(".hs")) { e.stopPropagation(); preview(null); }
@@ -151,6 +198,7 @@ function buildScene() {
     layoutMobile = isMobile();
     const c = columnPositions(points, spots), st = stackLayout(points, spots);
     stack.x = st.x;
+    lookHit.style.setProperty("--x1", st.x + "%");
     items.forEach((it, i) => {
       it.nd.style.setProperty("--x0", c[i].x + "%"); it.nd.style.setProperty("--y0", c[i].y + "%");
       it.nd.style.setProperty("--x1", st.x + "%");
@@ -163,8 +211,7 @@ function buildScene() {
     const w1 = Math.max(56, Math.min(spacing * 1.22 / .82, (isMobile() ? .55 : .3) * Wd / 1.65, 230));
     const w0 = isMobile() ? Math.min(56, Wd * .15) : Math.max(56, Math.min(Wd * .08, 112));
     net.style.setProperty("--w1", w1 + "px"); net.style.setProperty("--s0", (w0 / w1).toFixed(3));
-    // Beim Hover richtet sich die Schicht an ihrem Platz auf. Höhe höchstens 2.8 Schichtabstände (sonst überspringt
-    // man beim Weiterfahren eine Schicht), und sie bleibt im sichtbaren Bereich.
+    // Beim Hover richtet sich die Schicht an ihrem Platz auf und bleibt im sichtbaren Bereich.
     const scale = Math.max(1.15, Math.min(1.5, 2.8 * spacing / (w1 * 4 / 3))), cardH = w1 * scale * 4 / 3;
     net.style.setProperty("--ps", scale.toFixed(3));
     items.forEach((it, i) => {
@@ -173,7 +220,11 @@ function buildScene() {
     });
     net.style.setProperty("--hy", ((stack.y.look - 50) / 100 * H) + "px");
     net.style.setProperty("--hx", ((stack.x - 50) / 100 * Wd) + "px");
-    net.style.setProperty("--hsc", (Math.min(w1 * 1.3, Wd * (isMobile() ? .62 : .42) / 1.65) / (wrap.offsetWidth || 1)).toFixed(3));
+    const lw = Math.min(w1 * 1.3, Wd * (isMobile() ? .62 : .42) / 1.65);
+    net.style.setProperty("--hsc", (lw / (wrap.offsetWidth || 1)).toFixed(3));
+    const lps = Math.max(1, Math.min(1.35, 2.8 * spacing / (lw * 4 / 3))), lookH = lw * lps * 4 / 3, lookY = stack.y.look / 100 * H;
+    net.style.setProperty("--lw", lw + "px"); net.style.setProperty("--lps", lps.toFixed(3));
+    net.style.setProperty("--lpy", (Math.max(lookH / 2 + 8, Math.min(H - lookH / 2 - 8, lookY)) - lookY) + "px");
   };
   new ResizeObserver(() => { W.relayout(); W.size(); kick(); }).observe(net);
   return root;
@@ -197,6 +248,7 @@ function camera(cam, sel, snap) {
   W.items.forEach((it, i) => { const on = cam === 2 && i === W.sel; it.nd.classList.toggle("sel", on); it.g.classList.toggle("sel", on); });
   [...W.steps.children].forEach(b => b.classList.toggle("on", +b.dataset.c === cam));
   W.cap.style.visibility = cam === 0 ? "visible" : "hidden";
+  W.resetHover();
   if (cam !== 0) { W.preview = null; stopDemo(); W.light(-1, false); } else startDemo();
   crumbs(); camHud(); updateBar(); kick(snap ? 80 : 1500);
   if (snap) requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("snap")));

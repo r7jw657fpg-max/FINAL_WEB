@@ -28,10 +28,10 @@ lightboxEl.addEventListener("click", event => { if (event.target === lightboxEl 
 // Startblick aller 3D-Scans: Winkel, Höhe, Abstand (Anteil des Abstands, bei dem alles ins Bild passt).
 const MODEL_ORBIT = "0deg 55deg 30%";
 
-/* ----- Werkstatt-Daten (pro Look: gemeinsame unbearbeitete Fotos + eigene Changes) ----- */
+/* ----- Werkstatt-Daten (geordnete Bildfolge pro Piece) ----- */
 const workshopCache = {};
 function loadWorkshop(p) {
-  if (!workshopCache[p.id]) workshopCache[p.id] = api("/api/points/" + p.id + "/workshop?trace_id=" + encodeURIComponent(T.trace.id)).catch(() => []);
+  if (!workshopCache[p.id]) workshopCache[p.id] = api("/api/points/" + p.id + "/workshop").catch(() => []);
   return workshopCache[p.id];
 }
 
@@ -105,16 +105,16 @@ function fillPanel(p) {
 
   // Story
   const story = (p.text || "").trim(), comment = (p.item_comment || "").trim();
-  if (story || comment) block('<div class="sec"><b>02</b> Story</div>' + (story ? '<p class="story">' + esc(story) + "</p>" : "") + (comment ? '<p class="story cm">' + esc(comment) + "</p>" : ""));
+  if (story || comment) block('<div class="sec"><b>02</b> Sourcing process</div>' + (story ? '<p class="story">' + esc(story) + "</p>" : "") + (comment ? '<p class="story cm">' + esc(comment) + "</p>" : ""));
   p.media.filter(m => m.kind === "audio").forEach(m => block('<audio controls preload="none" src="' + esc(m.url) + '" style="width:100%"></audio>' + (m.caption ? '<div class="pl">' + esc(m.caption) + "</div>" : "")));
 
-  // Werkstatt (Workshop): große Bilder, lädt nach, verschwindet wenn leer
+  // Werkstatt (Workshop): Bilder mit Kommentar in der Reihenfolge der Slots, lädt nach, verschwindet wenn leer
   const process = block(""); process.dataset.s = "process"; process.hidden = true;
   loadWorkshop(p).then(entries => {
-    const raw = entries.filter(e => e.kind === "raw"), changes = entries.filter(e => e.kind === "change");
     if (!entries.length || W.sel !== p.idx) return;
-    const grid = (title, list) => list.length ? '<div class="pl">' + title + '</div><div class="pg">' + list.map(e => '<button data-u="' + esc(e.image_url) + '"><img loading="lazy" decoding="async" src="' + esc(e.image_url) + '" alt="">' + (e.caption ? "<span>" + esc(e.caption) + "</span>" : "") + "</button>").join("") + "</div>" : "";
-    process.innerHTML = '<div class="sec"><b>03</b> Workshop</div>' + grid("Before ↓", raw) + grid("Interventions ↓", changes);
+    process.innerHTML = '<div class="sec"><b>03</b> Workshop</div><ol class="wsl">' + entries.map((e, k) =>
+      '<li><button data-u="' + esc(e.image_url) + '"><img loading="lazy" decoding="async" src="' + esc(e.image_url) + '" alt=""></button>' +
+      '<div><span class="n">' + pad(k + 1) + "</span>" + (e.caption ? "<p>" + esc(e.caption) + "</p>" : "") + "</div></li>").join("") + "</ol>";
     process.querySelectorAll("button[data-u]").forEach(b => b.onclick = () => lightbox(b.dataset.u));
     process.hidden = false;
     if (W.pendingSection === "process") scrollToSection("process");

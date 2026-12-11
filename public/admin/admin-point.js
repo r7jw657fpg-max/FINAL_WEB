@@ -195,7 +195,7 @@ function showPoint(pointId) {
     h("section", { class: "section" },
       field("Type", category),
       field("Title", title),
-      field("Text", text),
+      field("Sourcing process", text),
       h("div", { class: "coords" }, "Trace-ID (GPS number of the place where the piece was found or handed over): " + traceIdOf(point) + " — drag the marker on the map to move it; the ID changes with it.")),
     buildNfcLink(point),
     specs,

@@ -58,14 +58,14 @@ input[type=file] { font-size: 11px; width: 100%; }
 .nfc-row { display: flex; gap: 8px; align-items: stretch; }
 .nfc-row input { flex: 1; min-width: 0; font-size: 12px; }
 .nfc-row .btn { flex: none; min-width: 82px; }
+.slot { align-items: flex-start; }
+.slot-img { width: 76px; height: 100px; flex: none; background: var(--soft); border: 1px solid var(--line); overflow: hidden; }
+.slot-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.slot-actions { display: flex; flex-direction: column; gap: 4px; flex: none; }
+.slot-actions .btn:disabled { opacity: .3; cursor: default; }
 .coords { font-size: 11px; color: var(--muted); margin-bottom: 12px; font-variant-numeric: tabular-nums; }
 
 /* Werkstatt-Canvas: Fotos per Ziehen frei platzieren. */
-.ws-edit { position: relative; height: 240px; margin-bottom: 10px; border: 1px dashed var(--line-strong); overflow: hidden; background: var(--soft); }
-.ws-photo { position: absolute; width: 64px; transform: translate(-50%, -50%); cursor: grab; touch-action: none; }
-.ws-photo:active { cursor: grabbing; }
-.ws-photo img { width: 100%; display: block; pointer-events: none; border: 1px solid var(--line-strong); }
-.ws-photo .x { position: absolute; top: -8px; right: -8px; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 1px solid var(--fg); font-size: 11px; line-height: 16px; text-align: center; cursor: pointer; }
 
 .admin-pin {
   width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 1px solid var(--fg); background: #fff;

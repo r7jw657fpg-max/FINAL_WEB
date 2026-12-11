@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS point_media (
 );
 CREATE INDEX IF NOT EXISTS point_media_point ON point_media (point_id);
 
--- Werkstatt: frei platzierte Fotos pro Punkt.
+-- Werkstatt: geordnete Bildfolge mit Kommentar pro Punkt.
 CREATE TABLE IF NOT EXISTS workshop_entries (
   id TEXT PRIMARY KEY,
   point_id TEXT NOT NULL,
@@ -75,6 +75,7 @@ CREATE TABLE IF NOT EXISTS workshop_entries (
   caption TEXT NOT NULL DEFAULT '',
   x REAL NOT NULL DEFAULT 0.5,               -- 0..1, Anteil der Canvas-Breite
   y REAL NOT NULL DEFAULT 0.5,               -- 0..1, Anteil der Canvas-Höhe
+  sort_order INTEGER NOT NULL DEFAULT 0,     -- Slot-Reihenfolge
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS workshop_entries_point ON workshop_entries (point_id);
