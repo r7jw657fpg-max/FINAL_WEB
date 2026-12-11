@@ -20,8 +20,8 @@
 }
 /* Hell = Papier (Standard der Website): kühles Grau mit Korn, gestrichelte Hilfslinien */
 [data-theme="light"] {
-  --bg: #e8e9e5; --fg: #1b1c1a; --muted: #6f716c; --soft: #dcddd8; --line: rgba(27, 28, 26, .16); --line2: rgba(27, 28, 26, .45);
-  --line-strong: #1b1c1a; --guide: rgba(27, 28, 26, .32); --dot: rgba(27, 28, 26, .1); --scrim: rgba(232, 233, 229, .97);
+  --bg: #d8d8d6; --fg: #1b1c1a; --muted: #575855; --soft: #cbcbc9; --line: rgba(27, 28, 26, .16); --line2: rgba(27, 28, 26, .45);
+  --line-strong: #1b1c1a; --guide: rgba(27, 28, 26, .32); --dot: rgba(27, 28, 26, .1); --scrim: rgba(216, 216, 214, .97);
 }
 [data-theme="dark"] {
   --bg: #07080a; --fg: #ecece9; --muted: #86878b; --line: rgba(236, 236, 233, .14); --line-strong: rgba(236, 236, 233, .7);
