@@ -10,15 +10,16 @@ const go = hash => { location.hash = hash; };
 
 /* Zielpositionen der Knoten: Kamera 0 = Spalten links/rechts neben dem Foto (am Handy: Reihen darüber und darunter),
    Kamera 1/2 = Ring um das Look-Bild. */
-// Ebene 2 als Explosionszeichnung: Look und Pieces als gekippte Schichten übereinander. Der Look liegt immer zuoberst
-// (mit etwas mehr Abstand, weil er größer ist), darunter die Pieces nach Hotspot von Kopf bis Fuß.
+// Ebene 2 als Explosionszeichnung: Look und Pieces als gekippte Schichten übereinander, Pieces nach Hotspot von
+// oben (Kopf) nach unten (Füße), der Look in der Mitte des Stapels. In der Tiefe liegt der Look ganz vorne,
+// die Pieces staffeln sich nach hinten: je weiter vom Look entfernt, desto weiter hinten (z).
 function stackLayout(points, spots) {
   const order = points.map((p, i) => i).sort((a, b) => spots[points[a].id].y - spots[points[b].id].y);
-  const layers = ["look", ...order], top = 15, bottom = 89, gap = 1.3, y = {};
-  const step = order.length ? (bottom - top) / (order.length - 1 + gap) : 0;
-  y.look = order.length ? top : 50;
-  order.forEach((i, k) => { y[i] = top + (gap + k) * step; });
-  return { layers, y, step, x: isMobile() ? 61 : 50 };
+  const layers = order.slice(); layers.splice(Math.floor(order.length / 2), 0, "look");
+  const top = 13, span = 75, y = {}, z = {}, mid = layers.indexOf("look");
+  const step = layers.length > 1 ? span / (layers.length - 1) : 0;
+  layers.forEach((key, L) => { y[key] = layers.length === 1 ? 50 : top + L * step; z[key] = 15 - Math.min(11, Math.abs(L - mid)); });
+  return { layers, y, z, step, x: isMobile() ? 61 : 50 };
 }
 function columnPositions(points, spots) {
   const order = points.map((p, i) => ({ i, hx: spots[p.id].x, hy: spots[p.id].y })).sort((a, b) => a.hy - b.hy);
@@ -75,7 +76,7 @@ function buildScene() {
 
     const nd = el("button", "nd" + org);
     nd.style.setProperty("--x0", cols[i].x + "%"); nd.style.setProperty("--y0", cols[i].y + "%");
-    nd.style.setProperty("--x1", stack.x + "%"); nd.style.setProperty("--y1", stack.y[i] + "%");
+    nd.style.setProperty("--x1", stack.x + "%"); nd.style.setProperty("--y1", stack.y[i] + "%"); nd.style.setProperty("--z", stack.z[i]);
     const th = el("div", "nth"); th.append(thumbEl(p));
     const lab = el("div", "nlab", '<div class="nm">' + esc(p.name) + "</div>");
     nd.append(el("span", "hit"), th, lab); layer.append(nd);
@@ -162,9 +163,10 @@ function buildScene() {
     const w1 = Math.max(56, Math.min(spacing * 1.22 / .82, (isMobile() ? .55 : .3) * Wd / 1.65, 230));
     const w0 = isMobile() ? Math.min(56, Wd * .15) : Math.max(56, Math.min(Wd * .08, 112));
     net.style.setProperty("--w1", w1 + "px"); net.style.setProperty("--s0", (w0 / w1).toFixed(3));
-    const cardW = Math.max(w1, Math.min(260, Wd * .17, H * .46)), scale = cardW / w1, cardH = cardW * 4 / 3;
+    // Beim Hover richtet sich die Schicht an ihrem Platz auf. Höhe höchstens 2.8 Schichtabstände (sonst überspringt
+    // man beim Weiterfahren eine Schicht), und sie bleibt im sichtbaren Bereich.
+    const scale = Math.max(1.15, Math.min(1.5, 2.8 * spacing / (w1 * 4 / 3))), cardH = w1 * scale * 4 / 3;
     net.style.setProperty("--ps", scale.toFixed(3));
-    net.style.setProperty("--px", (w1 * .83 + cardW / 2 + 14) + "px");
     items.forEach((it, i) => {
       const y = stack.y[i] / 100 * H, centre = Math.max(cardH / 2 + 8, Math.min(H - cardH / 2 - 8, y));
       it.nd.style.setProperty("--py", (centre - y) + "px");
