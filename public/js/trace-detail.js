@@ -125,7 +125,8 @@ function fillPanel(p) {
   loc.querySelectorAll("button").forEach(b => b.onclick = () => openMap(p));
   const shot = loc.querySelector(".locmap img"), box = shot.closest(".locmap"), framing = previewView(T.points);
   shot.onerror = () => { box.classList.add("off"); };
-  new ResizeObserver(() => previewMarkers(box, framing, p)).observe(box);
+  box.redraw = () => previewMarkers(box, framing, p);
+  new ResizeObserver(box.redraw).observe(box);
   panel.scrollTop = 0;
   if (W.pendingSection && W.pendingSection !== "process") setTimeout(() => scrollToSection(W.pendingSection), 900);
 }

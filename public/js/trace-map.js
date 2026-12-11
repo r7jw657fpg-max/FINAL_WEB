@@ -1,13 +1,13 @@
 // Karten: Vollbild-Karte mit den Pieces aller Looks und die kleine Vorschau im Detail.
-// Jeder Marker ist ein Bildausschnitt des Pieces mit darübergelegtem Standort-Icon. Liegen Fundorte zu dicht
-// beieinander, rücken die Bilder auseinander; eine Linie und ein Punkt zeigen auf den echten Ort.
+// Jeder Marker ist ein Standort-Pin mit dem Vorschaubild des Pieces im Kreis; die Spitze steht auf dem Ort.
+// Liegen Fundorte zu dicht beieinander, rücken die Pins auseinander; eine Linie und ein Punkt zeigen auf den echten Ort.
 let MAP = null, MARKERS = [], allPieces = null;
 
 const PIN_SVG = '<svg class="pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.4 7-12.2a7 7 0 1 0-14 0C5 15.6 12 22 12 22z"/><circle cx="12" cy="9.6" r="2.6"/></svg>';
 
 // Innenleben eines Markers (für beide Karten gleich).
 function markerHtml(piece, label) {
-  return '<span class="lead"></span><span class="card">' + (piece.image ? '<img alt="" decoding="async" src="' + esc(piece.image) + '">' : "") + PIN_SVG + "</span>" +
+  return '<span class="lead"></span><span class="body"><span class="card">' + (piece.image ? '<img alt="" decoding="async" src="' + esc(piece.image) + '">' : PIN_SVG) + "</span></span>" +
     (label ? '<span class="lbl">' + esc(label) + "</span>" : "");
 }
 
@@ -59,7 +59,7 @@ function loadPieces() {
 
 function arrange() {
   if (!MAP || !MARKERS.length) return;
-  const items = MARKERS.map(m => { const at = MAP.project(m.lngLat); return { x: at.x, y: at.y, w: m.node.offsetWidth, h: m.node.offsetHeight }; });
+  const items = MARKERS.map(m => { const at = MAP.project(m.lngLat); return { x: at.x, y: at.y - m.node.offsetHeight / 2, w: m.node.offsetWidth, h: m.node.offsetHeight }; });
   spread(items).forEach((off, i) => { MARKERS[i].marker.setOffset([off.x, off.y]); leadTo(MARKERS[i].node, off); });
 }
 
@@ -87,7 +87,7 @@ async function openMap(current) {
     };
     const lngLat = [piece.lng, piece.lat];
     const dot = new mapboxgl.Marker({ element: el("span", "mk-dot") }).setLngLat(lngLat).addTo(MAP);
-    const marker = new mapboxgl.Marker({ element: node }).setLngLat(lngLat).addTo(MAP);
+    const marker = new mapboxgl.Marker({ element: node, anchor: "bottom" }).setLngLat(lngLat).addTo(MAP);
     MARKERS.push({ marker, dot, node, lngLat });
     bounds.extend(lngLat);
   });
@@ -129,10 +129,10 @@ function previewMarkers(box, view, current) {
     const dot = el("span", "mk-dot");
     dot.style.left = x + "px"; dot.style.top = y + "px";
     box.append(dot, node);
-    return { node, x, y, w: node.offsetWidth, h: node.offsetHeight };
+    return { node, x, y: y - node.offsetHeight / 2, w: node.offsetWidth, h: node.offsetHeight, tip: y };
   });
   spread(list, { w: width, h: PREVIEW.h * k }).forEach((off, i) => {
-    list[i].node.style.left = (list[i].x + off.x) + "px"; list[i].node.style.top = (list[i].y + off.y) + "px";
+    list[i].node.style.left = (list[i].x + off.x) + "px"; list[i].node.style.top = (list[i].tip + off.y) + "px";
     leadTo(list[i].node, off);
   });
 }

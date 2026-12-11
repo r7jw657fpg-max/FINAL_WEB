@@ -107,6 +107,7 @@ async function initTrace() {
       if (!entry || p.img) return;
       p.img = entry.image_url;
       W.items[i].th.replaceChildren(thumbEl(p));
+      document.querySelectorAll(".locmap").forEach(box => box.redraw && box.redraw());
     });
   });
 
