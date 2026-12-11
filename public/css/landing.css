@@ -1,4 +1,4 @@
-/* Landing Page: Start-Logo, Logo oben mittig, darunter das Raster mit Looks und Intro-Text. */
+/* Landing Page: Start-Logo, kleines Logo mit einem Satz, darunter das Line-up der Looks. */
 #bg {
   position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--bg) center / cover no-repeat;
 }
@@ -18,7 +18,7 @@ html.no-splash #splash { display: none; }
   transition: opacity .9s ease;
 }
 #splash.leaving { opacity: 0; pointer-events: none; }
-.splash-hint, .touch-hint { display: none; }
+.splash-hint { display: none; }
 .splash-layer {
   position: absolute; inset: 0; padding: 26vh 28vw;
   display: flex; align-items: center; justify-content: center;
@@ -42,65 +42,75 @@ html.no-splash #splash { display: none; }
   line-height: 1.35; padding-left: .28em;
 }
 
-/* ===== Kopf: Logo oben mittig, in die Breite gezogen (Weißraum des Bildes wird abgeschnitten, siehe landing.js) ===== */
-.site-header {
-  display: flex; justify-content: center;
-  padding: max(30px, env(safe-area-inset-top)) max(70px, env(safe-area-inset-right)) 26px max(70px, env(safe-area-inset-left));
-}
-#logo { display: block; position: relative; width: min(860px, 62vw, 92vh); }
+/* ===== Seite: Kopf und Line-up füllen zusammen genau den Bildschirm ===== */
+body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+.site-header { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: max(22px, env(safe-area-inset-top)) 90px 20px; }
+#logo { display: block; position: relative; width: min(340px, 52vw); }
 #logo .logo-img { width: 100%; height: auto; }
 #logo.trimmed { overflow: hidden; }
 #logo.trimmed .logo-img { position: absolute; max-width: none; }
 #logo .logo-placeholder { display: block; text-align: center; font-size: 18px; padding: 14px 18px; }
+#lead { margin: 0; max-width: 70ch; text-align: center; font-size: 12.5px; line-height: 1.55; }
 
-/* ===== Archiv: Raster mit durchgehenden gestrichelten Linien (waagrecht und senkrecht), Looks und Intro-Text in den Feldern ===== */
-.archive { --pad: max(40px, env(safe-area-inset-left)); max-width: 1500px; margin: 0 auto; padding: 0 var(--pad) calc(70px + env(safe-area-inset-bottom)); }
+.about-btn {
+  position: fixed; z-index: 150; top: max(14px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left));
+  height: 38px; padding: 0 14px; border: 1px solid var(--line2); background: var(--bg); color: var(--fg); font: 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; cursor: pointer;
+}
+.about-btn:hover { background: var(--fg); color: var(--bg); }
+
+#about { width: min(620px, calc(100vw - 32px)); max-height: min(80dvh, 760px); padding: 0; border: 1px solid var(--line2); background: var(--bg); color: var(--fg); }
+#about::backdrop { background: rgba(0, 0, 0, .45); }
+#about form { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; margin: 0; padding: 12px 22px; background: var(--bg); border-bottom: 1px dashed var(--guide); font: 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+#about form button { padding: 8px 12px; border: 1px solid var(--line2); background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+#aboutText { padding: 6px 22px 22px; }
+#aboutText p { margin: 16px 0 0; font-size: 13px; line-height: 1.65; }
+
+/* ===== Line-up ===== */
+.archive { flex: 1; display: flex; flex-direction: column; padding: 0 max(24px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
 .archive-head { display: flex; justify-content: space-between; gap: 20px; padding: 0 0 10px; font: 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
 .archive-head span:last-child { color: var(--muted); }
-.grid { display: grid; border-top: 1px dashed var(--guide); border-left: 1px dashed var(--guide); }
-.cell { border-right: 1px dashed var(--guide); border-bottom: 1px dashed var(--guide); padding: 16px; min-height: 90px; min-width: 0; }
-.cell-look .look { width: var(--fw, 100%); max-width: 100%; margin: 0 auto; }
-.cell-text { display: flex; flex-direction: column; gap: 22px; padding: 16px 22px; }
-.para { display: flex; flex-direction: column; gap: 8px; }
-.cell-label { font: 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-.cell-text p { margin: 0; font-size: 12px; line-height: 1.6; color: color-mix(in srgb, var(--fg) 85%, transparent); }
-
-.look { display: block; text-decoration: none; }
-.look-frame {
-  position: relative; aspect-ratio: 3 / 4; overflow: hidden; background: var(--soft);
-  -webkit-touch-callout: none; user-select: none; -webkit-user-select: none;
-}
-.look-frame img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; transition: transform .9s var(--ease); }
-.look:hover .look-frame img { transform: scale(1.025); }
-.look-frame.no-image { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 11px; letter-spacing: .1em; }
-.look-cap { display: flex; gap: 10px; margin-top: 9px; font: 10px/1.45 var(--mono); letter-spacing: .1em; text-transform: uppercase; }
-.look-cap span:first-child { flex: none; color: var(--muted); }
-.look:hover .look-cap span:last-child { text-decoration: underline; text-underline-offset: 3px; }
+.lineup { flex: 1; display: flex; min-height: 380px; border-top: 1px dashed var(--guide); border-bottom: 1px dashed var(--guide); border-left: 1px dashed var(--guide); }
+.look { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px 6px; border-right: 1px dashed var(--guide); text-decoration: none; transition: flex-grow .55s var(--ease); }
+.look:hover, .look:focus-visible { flex-grow: 2.7; }
+.look-no { font: 10px var(--mono); letter-spacing: .14em; color: var(--muted); }
+.look-frame { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--soft); user-select: none; -webkit-user-select: none; }
+/* Fotos eng um die Person beschneiden (sie steht in den Aufnahmen mittig) */
+.look-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 45% 50%; display: block; pointer-events: none; transform: scale(1.2); transform-origin: 47% 52%; }
+.look-frame.cut { background: none; }
+.look-frame.cut img { object-fit: contain; object-position: 50% 100%; transform: none; }
+.look-frame.no-image { display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted); font: 10px var(--mono); letter-spacing: .14em; text-transform: uppercase;
+  background: repeating-linear-gradient(135deg, transparent 0 11px, var(--line) 11px 12px); }
+.look-cap { display: flex; flex-direction: column; gap: 3px; height: 44px; overflow: hidden; font: 10px/1.35 var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.look-cap span:first-child { color: var(--muted); }
+.look-cap span:last-child { opacity: 0; transition: opacity .25s; }
+.look:hover .look-cap span:last-child, .look:focus-visible .look-cap span:last-child { opacity: 1; transition-delay: .2s; }
+@media (hover: none) { .look-cap span:last-child { opacity: 1; } }
 
 .empty { text-align: center; color: var(--muted); padding: 60px 0; font-size: 13px; }
 
-/* Lupe darf über den Rahmen hinausragen, solange sie per Finger gehalten wird (sonst schneidet sie der Rand ab). */
-.look-frame.lens-touch { overflow: visible; z-index: 5; }
-.lens { z-index: 6; }
-
-/* Touch-Geräte: Hinweise, weil es kein Hover gibt. */
+/* Touch-Geräte: Hinweis am Start-Logo, weil es kein Hover gibt. */
 @media (hover: none) {
   .splash-hint {
     display: block; position: absolute; left: 0; right: 0; bottom: calc(26px + env(safe-area-inset-bottom));
     text-align: center; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); pointer-events: none;
   }
-  .touch-hint { display: block; margin: 10px 0 0; padding: 0 max(18px, env(safe-area-inset-left)); text-align: center; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+}
+
+/* Schmal oder hochkant: ein Look pro Bildschirm, seitlich wischen. */
+@media (max-width: 900px), (orientation: portrait) {
+  .site-header { padding: max(66px, calc(env(safe-area-inset-top) + 52px)) 20px 16px; }
+  #logo { width: min(300px, 70vw); }
+  .archive { padding-left: 0; padding-right: 0; }
+  .archive-head { padding-left: 18px; padding-right: 18px; }
+  .lineup { overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 18px; padding: 0 18px; border-left: 0; min-height: 420px; max-height: calc(100dvh - 120px); scrollbar-width: none; }
+  .lineup::-webkit-scrollbar { display: none; }
+  .look { flex: 0 0 min(80vw, 46dvh); scroll-snap-align: start; border-left: 1px dashed var(--guide); margin-left: -1px; transition: none; }
+  .look:hover, .look:focus-visible { flex-grow: 0; }
+  .look-cap { height: 32px; }
+  .look-cap span:last-child { opacity: 1; }
 }
 
 @media (max-width: 720px) {
-  .site-header { padding: max(24px, env(safe-area-inset-top)) max(60px, env(safe-area-inset-right)) 20px max(60px, env(safe-area-inset-left)); }
-  #logo { width: 100%; }
-  .archive { --pad: max(18px, env(safe-area-inset-left)); }
-  .archive-head { font-size: 9px; letter-spacing: .1em; }
-  .cell { padding: 12px; min-height: 70px; }
-  .cell-text p { font-size: 12.5px; line-height: 1.6; }
-  .look-cap { flex-direction: column; gap: 2px; font-size: 9.5px; }
-  .lens { width: 120px; height: 120px; }
   .splash-layer { padding: 30vh 14vw; }
   .splash-lens { -webkit-mask-image: radial-gradient(circle 90px at var(--x, -999px) var(--y, -999px), #000 0, #000 89px, transparent 90px); mask-image: radial-gradient(circle 90px at var(--x, -999px) var(--y, -999px), #000 0, #000 89px, transparent 90px); }
 }

@@ -33,15 +33,21 @@
 </div>
 
 <header class="site-header">
+  <button class="about-btn" id="aboutBtn" type="button">About</button>
   <a href="/" id="logo" aria-label="Home"></a>
+  <p id="lead"></p>
 </header>
 
 <main class="archive">
   <div class="archive-head"><span>Archive of looks</span><span id="lookCount"></span></div>
-  <div id="looks" class="grid"></div>
-  <p class="touch-hint">Hold a look to magnify · tap to open</p>
+  <div id="looks" class="lineup"></div>
   <p id="empty" class="empty" hidden>No looks yet.</p>
 </main>
+
+<dialog id="about" aria-label="About TRACES">
+  <form method="dialog"><span>About</span><button type="submit">Close ×</button></form>
+  <div id="aboutText"></div>
+</dialog>
 
 <script src="/js/common.js"></script>
 <script src="/js/landing.js"></script>

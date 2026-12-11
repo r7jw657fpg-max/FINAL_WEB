@@ -6,7 +6,7 @@ Cloudflare Worker (D1 + R2) mit statischem Frontend, ohne Build-Schritt.
 
 | Bereich | Dateien |
 |---|---|
-| Landing Page (Header, Look-Raster, Lupe) | `public/index.html`, `public/css/landing.css`, `public/js/landing.js` |
+| Landing Page (Header, Line-up der Looks, About) | `public/index.html`, `public/css/landing.css`, `public/js/landing.js` |
 | Look-Seite `/trace/<id>` (drei Ebenen: Look-Foto mit Hotspots, Piece-Netzwerk, Detail; Karte als Overlay) | `public/trace.html`, `public/css/trace.css`, `public/js/trace-{main,scene,detail,map}.js` |
 | Admin `/admin` (Basic Auth) | `public/admin/*` |
 | Gemeinsam | `public/css/base.css`, `public/js/common.js` |
