@@ -71,7 +71,8 @@ body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100
 .archive-head { display: flex; justify-content: space-between; gap: 20px; padding: 0 0 10px; font: 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
 .archive-head span:last-child { color: var(--muted); }
 .frame { position: relative; flex: 1; display: flex; flex-direction: column; }
-.lineup { flex: 1; display: flex; min-height: 380px; }
+.lineup { flex: 1; display: flex; min-height: 380px; transition: transform .9s var(--ease); }
+html.intro .lineup { transform: translateY(var(--intro-shift, 0px)); transition: none; }
 .look { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px 6px; text-decoration: none; transition: flex-grow .55s var(--ease); }
 .look:hover, .look:focus-visible { flex-grow: 2.7; }
 .look-no { font: 10px var(--mono); letter-spacing: .14em; color: var(--muted); }

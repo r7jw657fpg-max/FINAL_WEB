@@ -181,6 +181,15 @@ function setupAbout(paragraphs) {
   dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
 }
 
+/* Beim Start-Logo stehen die Bilder mittig zum Logo; mit dem ersten Klick gleiten sie an ihren Platz. */
+function centerLooks() {
+  const frame = document.querySelector(".look-frame");
+  if (!frame || !document.documentElement.classList.contains("intro")) return;
+  let top = 0;
+  for (let node = frame; node; node = node.offsetParent) top += node.offsetTop; // ohne die Verschiebung selbst
+  document.documentElement.style.setProperty("--intro-shift", Math.round(innerHeight / 2 - top - frame.offsetHeight / 2) + "px");
+}
+
 async function initLanding() {
   setupThemeToggle(document.getElementById("themeBtn"));
   const [settings, traces] = await Promise.all([api("/api/settings"), api("/api/traces")]);
@@ -201,6 +210,8 @@ async function initLanding() {
   document.getElementById("looks").replaceChildren(...traces.map(buildLook));
   document.getElementById("empty").hidden = traces.length > 0;
   document.getElementById("lookCount").textContent = "/" + String(traces.length).padStart(2, "0") + " looks";
+  centerLooks();
+  addEventListener("resize", centerLooks);
 }
 
 initLanding().catch(error => {
