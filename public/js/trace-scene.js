@@ -10,14 +10,15 @@ const go = hash => { location.hash = hash; };
 
 /* Zielpositionen der Knoten: Kamera 0 = Spalten links/rechts neben dem Foto (am Handy: Reihen darüber und darunter),
    Kamera 1/2 = Ring um das Look-Bild. */
-// Ebene 2 als Explosionszeichnung: Look und Pieces als gekippte Schichten übereinander,
-// Pieces nach Hotspot von oben (Kopf) nach unten (Füße), der Look liegt in der Mitte des Stapels.
+// Ebene 2 als Explosionszeichnung: Look und Pieces als gekippte Schichten übereinander. Der Look liegt immer zuoberst
+// (mit etwas mehr Abstand, weil er größer ist), darunter die Pieces nach Hotspot von Kopf bis Fuß.
 function stackLayout(points, spots) {
   const order = points.map((p, i) => i).sort((a, b) => spots[points[a].id].y - spots[points[b].id].y);
-  const layers = order.slice(); layers.splice(Math.floor(order.length / 2), 0, "look");
-  const top = 13, span = 75, y = {};
-  layers.forEach((key, L) => { y[key] = layers.length === 1 ? 50 : top + L * span / (layers.length - 1); });
-  return { layers, y, x: isMobile() ? 61 : 50 };
+  const layers = ["look", ...order], top = 15, bottom = 89, gap = 1.3, y = {};
+  const step = order.length ? (bottom - top) / (order.length - 1 + gap) : 0;
+  y.look = order.length ? top : 50;
+  order.forEach((i, k) => { y[i] = top + (gap + k) * step; });
+  return { layers, y, step, x: isMobile() ? 61 : 50 };
 }
 function columnPositions(points, spots) {
   const order = points.map((p, i) => ({ i, hx: spots[p.id].x, hy: spots[p.id].y })).sort((a, b) => a.hy - b.hy);
@@ -77,7 +78,7 @@ function buildScene() {
     nd.style.setProperty("--x1", stack.x + "%"); nd.style.setProperty("--y1", stack.y[i] + "%");
     const th = el("div", "nth"); th.append(thumbEl(p));
     const lab = el("div", "nlab", '<div class="nm">' + esc(p.name) + "</div>");
-    nd.append(th, lab); layer.append(nd);
+    nd.append(el("span", "hit"), th, lab); layer.append(nd);
 
     // Zeile der Explosionszeichnung: links der Name, rechts die Notation (Typ und Fundort)
     const row = el("button", "xrow", '<span class="xl">' + esc(p.name) + '</span><span class="xr">/' + TYPE[p.category] + " /" + Math.abs(p.lat).toFixed(3) + (p.lat >= 0 ? "N" : "S") + " /" + Math.abs(p.lng).toFixed(3) + (p.lng >= 0 ? "E" : "W") + "</span>");
@@ -113,10 +114,11 @@ function buildScene() {
     strands.classList.toggle("dimmed", on); net.classList.toggle("lit", on); kick();
   };
   W.light = light;
+  let leaving = 0;
   items.forEach((it, i) => {
     const p = it.p;
-    const over = () => { if (isTouch()) return; light(i, true); hud("<b>" + p.ref + "</b> &nbsp; " + esc(p.name) + (p.km != null ? " &nbsp; " + p.km.toFixed(1) + " km from origin" : " &nbsp; origin")); };
-    const away = () => { if (isTouch()) return; light(i, false); camHud(); };
+    const over = () => { if (isTouch()) return; clearTimeout(leaving); light(i, true); hud("<b>" + p.ref + "</b> &nbsp; " + esc(p.name) + (p.km != null ? " &nbsp; " + p.km.toFixed(1) + " km from origin" : " &nbsp; origin")); };
+    const away = () => { if (isTouch()) return; clearTimeout(leaving); leaving = setTimeout(() => { light(i, false); camHud(); }, 180); };
     [it.hs, it.nd, it.row].forEach(target => { target.onmouseenter = over; target.onmouseleave = away; target.onfocus = over; target.onblur = away; });
     it.row.onclick = () => go("#p/" + p.id);
     it.hs.onclick = () => { if (isTouch() && W.preview !== i) { preview(i); return; } go("#p/" + p.id); };
@@ -156,10 +158,17 @@ function buildScene() {
   // Größen der Explosionszeichnung aus dem verfügbaren Platz: Kartenbreite, Maßstab auf Ebene 1, Lage und Größe des Looks im Stapel.
   W.size = () => {
     const H = net.clientHeight, Wd = net.clientWidth; if (!H || !Wd) return;
-    const N = stack.layers.length, spacing = (N > 1 ? .75 / (N - 1) : .5) * H;
+    const spacing = (stack.step ? stack.step / 100 : .5) * H;
     const w1 = Math.max(56, Math.min(spacing * 1.22 / .82, (isMobile() ? .55 : .3) * Wd / 1.65, 230));
     const w0 = isMobile() ? Math.min(56, Wd * .15) : Math.max(56, Math.min(Wd * .08, 112));
     net.style.setProperty("--w1", w1 + "px"); net.style.setProperty("--s0", (w0 / w1).toFixed(3));
+    const cardW = Math.max(w1, Math.min(260, Wd * .17, H * .46)), scale = cardW / w1, cardH = cardW * 4 / 3;
+    net.style.setProperty("--ps", scale.toFixed(3));
+    net.style.setProperty("--px", (w1 * .83 + cardW / 2 + 14) + "px");
+    items.forEach((it, i) => {
+      const y = stack.y[i] / 100 * H, centre = Math.max(cardH / 2 + 8, Math.min(H - cardH / 2 - 8, y));
+      it.nd.style.setProperty("--py", (centre - y) + "px");
+    });
     net.style.setProperty("--hy", ((stack.y.look - 50) / 100 * H) + "px");
     net.style.setProperty("--hx", ((stack.x - 50) / 100 * Wd) + "px");
     net.style.setProperty("--hsc", (Math.min(w1 * 1.3, Wd * (isMobile() ? .62 : .42) / 1.65) / (wrap.offsetWidth || 1)).toFixed(3));

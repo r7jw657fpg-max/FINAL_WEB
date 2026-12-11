@@ -25,6 +25,9 @@ lightboxImage.addEventListener("click", () => {
 });
 lightboxEl.addEventListener("click", event => { if (event.target === lightboxEl && !lightboxEl.classList.contains("zoomed")) closeLightbox(); });
 
+// Startblick aller 3D-Scans: Winkel, Höhe, Abstand (Anteil des Abstands, bei dem alles ins Bild passt).
+const MODEL_ORBIT = "0deg 55deg 48%";
+
 /* ----- Werkstatt-Daten (pro Look: gemeinsame unbearbeitete Fotos + eigene Changes) ----- */
 const workshopCache = {};
 function loadWorkshop(p) {
@@ -52,9 +55,18 @@ function fillPanel(p) {
     else if (m.kind === "video") { const v = el("video"); v.src = m.url; v.controls = true; v.playsInline = true; v.preload = "metadata"; Object.assign(v.style, { position: "absolute", inset: 0, width: "100%", height: "100%" }); view.append(v); }
     else {
       const mv = document.createElement("model-viewer");
-      mv.setAttribute("src", m.url); mv.setAttribute("camera-controls", ""); mv.setAttribute("auto-rotate", ""); mv.setAttribute("exposure", "1");
+      // Die Scans zeigen den ganzen Fundort: Kamera deutlich näher und etwas von oben, Drehung und Animationen sofort.
+      mv.setAttribute("camera-orbit", MODEL_ORBIT); mv.setAttribute("min-camera-orbit", "auto 0deg 10%");
+      mv.setAttribute("auto-rotate", ""); mv.setAttribute("auto-rotate-delay", "0"); mv.setAttribute("rotation-per-second", "18deg");
+      mv.setAttribute("autoplay", ""); mv.setAttribute("interaction-prompt", "none"); mv.setAttribute("loading", "eager");
+      mv.setAttribute("src", m.url); mv.setAttribute("camera-controls", ""); mv.setAttribute("exposure", "1");
       mv.setAttribute("touch-action", "pan-y"); // senkrechtes Wischen scrollt weiter das Panel
-      const loading = el("div", "ph", "<div>Loading model …</div>");
+      const loading = el("div", "ph loading", "<div>Loading 3D scan …</div>");
+      if (p.img) loading.style.backgroundImage = 'url("' + p.img + '")';
+      mv.addEventListener("progress", e => {
+        const done = Math.round((e.detail.totalProgress || 0) * 100);
+        if (done > 0 && done < 100) loading.firstChild.textContent = "Loading 3D scan " + done + " %";
+      });
       mv.addEventListener("load", () => loading.remove());
       mv.addEventListener("error", () => { loading.innerHTML = "<div>Model could not be loaded</div>"; });
       view.append(mv, loading);
