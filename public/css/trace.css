@@ -186,17 +186,33 @@ body.trace-page button { cursor: pointer; }
 .loc { border: 1px solid var(--line); padding: 10px; }
 .locmap { position: relative; display: block; width: 100%; aspect-ratio: 2 / 1; padding: 0; border: 0; background: var(--soft); cursor: pointer; overflow: hidden; }
 .locmap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s var(--ease); }
-.locmap:hover img { transform: scale(1.03); }
-.locmap span { display: none; }
-.locmap.off img { display: none; } .locmap.off span { display: grid; place-items: center; height: 100%; font: 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
+.locmap > span:not([class]) { display: none; }
+.locmap.off img { display: none; } .locmap.off > span:not([class]) { display: grid; place-items: center; height: 100%; font: 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
 .loc .row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font: 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
 .panel > .blk { animation: labIn .7s var(--ease) both; } @keyframes labIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 
 #map { position: fixed; inset: 0; z-index: 60; display: none; background: var(--bg); } #map.on { display: block; }
 #map .mh { position: absolute; z-index: 2; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: max(10px, env(safe-area-inset-top)) 28px 10px; font: 10px var(--mono); letter-spacing: .12em; text-transform: uppercase; background: var(--bg); border-bottom: 1px solid var(--line); }
 #mapc { position: absolute; inset: 0; }
-.mk { min-width: 34px; height: 34px; padding: 0 4px; border-radius: 17px; border: 1px solid var(--ink); background: var(--bg); color: var(--ink); font: 9px var(--mono); display: grid; place-items: center; }
-.mk.cur { background: var(--ink); color: var(--bg); } .mk.org { box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--ink); }
+/* Marker: Bildausschnitt mit darübergelegtem Standort-Icon, Linie und Punkt zum echten Ort */
+.mk { display: block; width: 60px; height: 80px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.mk .card { position: absolute; inset: 0; z-index: 2; overflow: hidden; background: var(--soft); border: 1px solid var(--ink); box-shadow: 0 10px 22px -12px rgba(0, 0, 0, .6); transition: transform .25s var(--ease); }
+.mk .card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mk .pin { position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; transform: translate(-50%, -50%); fill: var(--ink); stroke: var(--bg); stroke-width: 1.4; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .45)); }
+.mk .pin circle { fill: var(--bg); stroke: none; }
+.mk .lead { position: absolute; left: 50%; top: 50%; height: 0; width: 0; z-index: 1; border-top: 1px dashed #fff; transform-origin: 0 0; pointer-events: none; }
+.mk .lbl { position: absolute; z-index: 3; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); white-space: nowrap; background: var(--bg); border: 1px solid var(--line2); padding: 3px 7px; font: 9px var(--mono); letter-spacing: .1em; text-transform: uppercase; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.mk.org .card { outline: 1px solid var(--ink); outline-offset: 2px; }
+.mk.cur .card { border: 2px solid #e0554c; transform: scale(1.18); }
+.mk.cur .pin { fill: #e0554c; }
+.mk:hover, .mk:focus-visible { z-index: 5; } .mk:hover .card, .mk:focus-visible .card { transform: scale(1.7); } .mk:hover .lbl, .mk:focus-visible .lbl { opacity: 1; top: calc(100% + 28px); }
+.mk-dot { width: 7px; height: 7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .6); pointer-events: none; }
+.locmap .mk { position: absolute; width: 28px; height: 37px; transform: translate(-50%, -50%); }
+.locmap .mk .pin { width: 15px; height: 15px; }
+.locmap .mk:hover .card { transform: none; }
+.locmap .mk.cur { z-index: 4; } .locmap .mk.cur .card, .locmap .mk.cur:hover .card { transform: scale(1.35); }
+.locmap .mk-dot { position: absolute; width: 5px; height: 5px; transform: translate(-50%, -50%); }
+.locmap.off .mk, .locmap.off .mk-dot { display: none; }
 
 @media (max-width: 860px) {
   .bar { padding: max(10px, env(safe-area-inset-top)) 16px 10px; gap: 10px; flex-wrap: wrap; }
@@ -222,6 +238,7 @@ body.trace-page button { cursor: pointer; }
   .panel { top: 34%; width: 100%; border-left: 0; border-top: 1px solid var(--line2); padding: 12px 16px 40px; }
   .kv { grid-template-columns: 112px 1fr; }
   #map .mh { padding-left: 16px; padding-right: 16px; }
+  #mapc .mk { width: 44px; height: 58px; } #mapc .mk .pin { width: 18px; height: 18px; }
 }
 /* Schmales Panel (Handy): Datenblatt einspaltig, Schlüssel klein über dem Wert */
 @container (max-width: 520px) {

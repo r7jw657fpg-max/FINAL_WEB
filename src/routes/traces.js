@@ -11,6 +11,17 @@ add("GET", "/api/traces", async ({ env, url, isAdmin }) => {
   return json(results);
 });
 
+// Alle Pieces aller sichtbaren Looks für die Karte, je mit einem Vorschaubild (erstes Foto, sonst Werkstatt-Foto).
+add("GET", "/api/pieces", async ({ env }) => {
+  const { results } = await env.DB.prepare(
+    "SELECT p.id, p.trace_id, p.title AS name, p.category, p.lng, p.lat, COALESCE(" +
+    "(SELECT url FROM point_media m WHERE m.point_id = p.id AND m.kind = 'image' ORDER BY m.sort_order, m.created_at LIMIT 1), " +
+    "(SELECT image_url FROM workshop_entries w WHERE w.point_id = p.id ORDER BY w.sort_order, w.created_at LIMIT 1)) AS image " +
+    "FROM points p JOIN traces t ON t.id = p.trace_id WHERE t.visible = 1 ORDER BY t.sort_order, p.sort_order"
+  ).all();
+  return json(results);
+});
+
 // Neue Looks starten unsichtbar, bis sie im Admin freigegeben werden.
 add("POST", "/api/traces", async ({ env, body }) => {
   const data = await body();

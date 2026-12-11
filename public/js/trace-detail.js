@@ -123,8 +123,9 @@ function fillPanel(p) {
   // Ort: Kartenvorschau, Klick öffnet die große Karte
   const loc = block(locatorHtml(p)); loc.dataset.s = "loc";
   loc.querySelectorAll("button").forEach(b => b.onclick = () => openMap(p));
-  const shot = loc.querySelector(".locmap img");
-  shot.onerror = () => { shot.closest(".locmap").classList.add("off"); };
+  const shot = loc.querySelector(".locmap img"), box = shot.closest(".locmap"), framing = previewView(T.points);
+  shot.onerror = () => { box.classList.add("off"); };
+  new ResizeObserver(() => previewMarkers(box, framing, p)).observe(box);
   panel.scrollTop = 0;
   if (W.pendingSection && W.pendingSection !== "process") setTimeout(() => scrollToSection(W.pendingSection), 900);
 }
@@ -133,14 +134,8 @@ function scrollToSection(name) {
   if (target && !target.hidden) { W.pendingSection = null; target.scrollIntoView({ behavior: "smooth", block: "start" }); }
 }
 
-// Kartenvorschau als statisches Bild im Kartenstil der Website (Mapbox Static Images): alle Pieces, das aktuelle hervorgehoben.
+// Kartenvorschau als statisches Bild im Kartenstil der Website (Mapbox Static Images); die Marker legt trace-map.js darüber.
 function locatorHtml(p) {
-  const at = q => q.lng.toFixed(5) + "," + q.lat.toFixed(5);
-  const pins = T.points.filter(q => q !== p).map(q => (q.category === "commission" ? "pin-s-star+8a8a8a(" : "pin-s+8a8a8a(") + at(q) + ")");
-  pins.push("pin-l+e0554c(" + at(p) + ")");
-  const style = MAP_STYLE.replace("mapbox://styles/", "");
-  const url = "https://api.mapbox.com/styles/v1/" + style + "/static/" + pins.join(",") +
-    "/auto/640x320@2x?padding=48&access_token=" + MAPBOX_TOKEN;
-  return '<div class="sec"><b>04</b> Location</div><div class="loc"><button class="locmap" aria-label="Open map"><img loading="lazy" decoding="async" alt="" src="' + url + '"><span>Map preview not available</span></button>' +
+  return '<div class="sec"><b>04</b> Location</div><div class="loc"><button class="locmap" aria-label="Open map"><img loading="lazy" decoding="async" alt="" src="' + previewUrl(previewView(T.points)) + '"><span>Map preview not available</span></button>' +
     '<div class="row"><span>' + coord(p) + '</span><button class="btn">Open map →</button></div></div>';
 }
