@@ -197,6 +197,7 @@ function showPoint(pointId) {
       field("Title", title),
       field("Text", text),
       h("div", { class: "coords" }, "Trace-ID (GPS number of the place where the piece was found or handed over): " + traceIdOf(point) + " — drag the marker on the map to move it; the ID changes with it.")),
+    buildNfcLink(point),
     specs,
     h("section", { class: "section" },
       h("div", { class: "section-title" }, h("span", { class: "label" }, "Media (images, video, 3D .glb, audio)")),
@@ -235,4 +236,22 @@ function showPoint(pointId) {
         },
       }, "Delete point"))
   );
+}
+
+/* ----- NFC-Link: diese Adresse kommt auf den Chip und öffnet direkt das Stück ----- */
+const SITE_URL = "https://trces.ch";
+function buildNfcLink(point) {
+  const url = SITE_URL + "/trace/" + encodeURIComponent(point.trace_id || app.trace.id) + "?point=" + encodeURIComponent(point.id);
+  const input = h("input", { type: "text", value: url, readonly: true, "aria-label": "NFC link" });
+  input.addEventListener("focus", () => input.select());
+  const button = h("button", { class: "btn small", type: "button" }, "Copy");
+  button.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(url); button.textContent = "Copied"; }
+    catch (e) { input.focus(); button.textContent = "Press ⌘C"; }
+    setTimeout(() => { button.textContent = "Copy"; }, 1800);
+  });
+  return h("section", { class: "section" },
+    h("div", { class: "section-title" }, h("span", { class: "label" }, "NFC link")),
+    h("p", { class: "hint" }, "Write this address onto the chip. It opens this piece directly. The look must be set to visible."),
+    h("div", { class: "nfc-row" }, input, button));
 }
