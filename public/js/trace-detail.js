@@ -26,7 +26,7 @@ lightboxImage.addEventListener("click", () => {
 lightboxEl.addEventListener("click", event => { if (event.target === lightboxEl && !lightboxEl.classList.contains("zoomed")) closeLightbox(); });
 
 // Startblick aller 3D-Scans: Winkel, Höhe, Abstand (Anteil des Abstands, bei dem alles ins Bild passt).
-const MODEL_ORBIT = "0deg 55deg 48%";
+const MODEL_ORBIT = "0deg 55deg 30%";
 
 /* ----- Werkstatt-Daten (pro Look: gemeinsame unbearbeitete Fotos + eigene Changes) ----- */
 const workshopCache = {};
